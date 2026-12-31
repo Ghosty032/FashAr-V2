@@ -1,7 +1,7 @@
 """
 FASHR — Background sync: turn star ratings into Pinecone retrieval weights.
 
-Reads every rating from Supabase, averages per product, and writes
+Reads the ratings from Postgres, averages per product, and writes
 retrieval_weight / rating_score / rating_count back into the product's Pinecone metadata,
 where `query_products` uses them to rerank search results.
 
@@ -19,19 +19,21 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import os  # noqa: E402
+import tempfile  # noqa: E402
+from urllib.parse import urlsplit  # noqa: E402
 
+import certifi  # noqa: E402
+import psycopg  # noqa: E402
 from pinecone import Pinecone  # noqa: E402
-from supabase import create_client  # noqa: E402
 
 from app.config import PINECONE_KEY, PINECONE_INDEX, PINECONE_NAMESPACE  # noqa: E402
 
 INDEX_NAME = PINECONE_INDEX
-SUPABASE_URL = os.getenv("SUPABASE_URL") or os.getenv("NEXT_PUBLIC_SUPABASE_URL")
 
-# Must be the service-role key. RLS is enabled on product_ratings with no policies, so the
-# anon key this script used to rely on can no longer read the table at all — it would
-# silently return zero rows and report "nothing to update" forever.
-SUPABASE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY")
+# The same variables frontend/lib/db.ts uses. The role must own the tables: RLS is enabled with
+# no policies, so any other role would silently read zero ratings.
+DATABASE_URL = os.getenv("DATABASE_URL")
+DATABASE_CA_CERT = os.getenv("DATABASE_CA_CERT")
 
 
 def calculate_weight(avg_rating: float, count: int) -> float:
@@ -46,6 +48,28 @@ def calculate_weight(avg_rating: float, count: int) -> float:
     damping = min(count / 5.0, 1.0) 
     raw_weight = 0.75 + (avg_rating - 1.0) * 0.125  # Maps 1→0.75, 3→1.0, 5→1.25
     return round(1.0 + (raw_weight - 1.0) * damping, 4)
+
+
+def fetch_ratings() -> dict[str, tuple[float, int]]:
+    """Average rating and number of ratings, keyed by product id."""
+    options: dict = {"connect_timeout": 10}
+
+    if urlsplit(DATABASE_URL).hostname not in ("localhost", "127.0.0.1", "::1"):
+        # Always verify a remote server, whatever sslmode the URL asks for.
+        ca_file = certifi.where()
+        if DATABASE_CA_CERT:
+            # libpq only accepts the certificate as a file.
+            with tempfile.NamedTemporaryFile("w", suffix=".crt", delete=False) as f:
+                f.write(DATABASE_CA_CERT.replace("\\n", "\n"))
+            ca_file = f.name
+        options.update(sslmode="verify-full", sslrootcert=ca_file)
+
+    with psycopg.connect(DATABASE_URL, **options) as conn:
+        rows = conn.execute(
+            "select product_id, avg(rating)::float8, count(*) "
+            "from public.product_ratings group by product_id"
+        ).fetchall()
+    return {product_id: (avg, count) for product_id, avg, count in rows}
 
 
 def fetch_base_weights(index, product_ids: list[str]) -> dict[str, float]:
@@ -70,56 +94,43 @@ def main():
     missing = [
         name for name, value in (
             ("PINECONE_KEY", PINECONE_KEY),
-            ("SUPABASE_URL", SUPABASE_URL),
-            ("SUPABASE_SERVICE_ROLE_KEY", SUPABASE_KEY),
+            ("DATABASE_URL", DATABASE_URL),
         ) if not value
     ]
     if missing:
         print(f"Missing required settings: {', '.join(missing)}")
         sys.exit(1)
 
-    # 1. Fetch all ratings from Supabase
-    print("Fetching ratings from Supabase...")
-    sb = create_client(SUPABASE_URL, SUPABASE_KEY)
-    resp = sb.table("product_ratings").select("product_id, rating").execute()
-    
-    if not resp.data:
+    # 1. Fetch the ratings, already averaged per product
+    print("Fetching ratings...")
+    ratings = fetch_ratings()
+    if not ratings:
         print("No ratings found. Nothing to update.")
         return
 
-    # 2. Aggregate: { product_id: { total: N, count: N } }
-    agg = {}
-    for row in resp.data:
-        pid = row["product_id"]
-        if pid not in agg:
-            agg[pid] = {"total": 0, "count": 0}
-        agg[pid]["total"] += row["rating"]
-        agg[pid]["count"] += 1
+    print(f"Found ratings for {len(ratings)} products.")
 
-    print(f"Found ratings for {len(agg)} products.")
-
-    # 3. Update Pinecone metadata
+    # 2. Update Pinecone metadata
     pc = Pinecone(api_key=PINECONE_KEY)
     index = pc.Index(INDEX_NAME)
 
-    base_weights = fetch_base_weights(index, list(agg))
+    base_weights = fetch_base_weights(index, list(ratings))
 
     updates = 0
-    for product_id, stats in agg.items():
+    for product_id, (avg, count) in ratings.items():
         if product_id not in base_weights:
             print(f"  - {product_id}: not in the catalog, skipped")
             continue
 
-        avg = stats["total"] / stats["count"]
         base = base_weights[product_id]
-        weight = round(base * calculate_weight(avg, stats["count"]), 4)
+        weight = round(base * calculate_weight(avg, count), 4)
 
         try:
             index.update(
                 id=product_id,
                 set_metadata={
                     "rating_score": round(avg, 2),
-                    "rating_count": stats["count"],
+                    "rating_count": count,
                     "retrieval_weight": weight,
                     "base_weight": base,
                 },
@@ -128,11 +139,11 @@ def main():
                 namespace=PINECONE_NAMESPACE,
             )
             updates += 1
-            print(f"  ✓ {product_id}: avg={avg:.2f}, count={stats['count']}, weight={weight}")
+            print(f"  ✓ {product_id}: avg={avg:.2f}, count={count}, weight={weight}")
         except Exception as e:
             print(f"  ✗ {product_id}: {e}")
 
-    print(f"\nDone. Updated {updates}/{len(agg)} products in Pinecone.")
+    print(f"\nDone. Updated {updates}/{len(ratings)} products in Pinecone.")
 
 
 if __name__ == "__main__":

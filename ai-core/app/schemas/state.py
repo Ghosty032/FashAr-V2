@@ -11,7 +11,7 @@ class AgentState(TypedDict):
     occasion: str
     style_persona: str
     
-    # User Profile (from Supabase/Clerk context if needed)
+    # User Profile (looked up by the Next.js gateway)
     gender: str
     body_type: List[str]
     # Populated once the analyze route looks up the user's saved profile (Tier 2, item 7).

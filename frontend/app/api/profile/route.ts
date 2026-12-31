@@ -1,18 +1,12 @@
 import { NextResponse } from "next/server";
 import { auth, currentUser } from "@clerk/nextjs/server";
-import { getSupabaseAdmin } from "@/lib/supabase-admin";
-import { errorMessage } from "@/lib/errors";
+import { getProfile, saveProfile } from "@/lib/db";
 
 /**
  * GET  /api/profile — the signed-in user's style profile, or null if they have none
  * POST /api/profile — create or update it
  *
- * This replaces the browser writing to Supabase directly with a Clerk JWT template. That
- * approach needed a `supabase` JWT template configured in Clerk and RLS policies keyed on
- * auth.uid(), neither of which holds now: RLS is enabled with no policies and the anon key
- * cannot reach these tables at all.
- *
- * Writing server-side also means the profile cannot be spoofed from the client — the id
+ * Writing server-side means the profile cannot be spoofed from the client — the id
  * and email come from the verified session, never from the request body.
  */
 
@@ -33,22 +27,10 @@ export async function GET() {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const supabase = getSupabaseAdmin();
-    const { data, error } = await supabase
-      .from("users")
-      .select("id, email, gender_filter, body_type, size_range, preferred_brands")
-      .eq("id", userId)
-      .maybeSingle(); // no row is a normal state, not an error
-
-    if (error) {
-      console.error("[Profile API] Fetch error:", JSON.stringify(error));
-      return NextResponse.json({ error: error.message }, { status: 500 });
-    }
-
-    return NextResponse.json({ profile: data ?? null });
+    return NextResponse.json({ profile: await getProfile(userId) });
   } catch (err: unknown) {
     console.error("[Profile API] GET error:", err);
-    return NextResponse.json({ error: errorMessage(err) }, { status: 500 });
+    return NextResponse.json({ error: "Could not load your profile." }, { status: 500 });
   }
 }
 
@@ -72,30 +54,17 @@ export async function POST(request: Request) {
     const user = await currentUser();
     const email = user?.primaryEmailAddress?.emailAddress ?? "";
 
-    const supabase = getSupabaseAdmin();
-    const { error } = await supabase.from("users").upsert(
-      {
-        id: userId,
-        email,
-        gender_filter: gender,
-        body_type: bodyType,
-        size_range: sizeRange,
-        preferred_brands: brands,
-      },
-      // Upsert, not insert: both sign-in and sign-up route through onboarding, so a
-      // returning user hits this every time. A plain insert raised a duplicate-key error
-      // on the TEXT primary key and left them stuck on the form.
-      { onConflict: "id" }
-    );
-
-    if (error) {
-      console.error("[Profile API] Upsert error:", JSON.stringify(error));
-      return NextResponse.json({ error: error.message }, { status: 500 });
-    }
+    // Creates or updates: returning users come through onboarding too.
+    await saveProfile(userId, email, {
+      gender_filter: gender,
+      body_type: bodyType,
+      size_range: sizeRange,
+      preferred_brands: brands,
+    });
 
     return NextResponse.json({ success: true });
   } catch (err: unknown) {
     console.error("[Profile API] POST error:", err);
-    return NextResponse.json({ error: errorMessage(err) }, { status: 500 });
+    return NextResponse.json({ error: "Could not save your profile. Please try again." }, { status: 500 });
   }
 }

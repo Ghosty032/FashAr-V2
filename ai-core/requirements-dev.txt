@@ -10,4 +10,5 @@ pytest-asyncio==1.4.0
 
 # Used only by ai-core/scripts/update_product_weights.py, which runs as a scheduled job
 # rather than inside the web service. See .github/workflows/update-product-weights.yml
-supabase==2.28.0
+psycopg[binary]==3.3.11
+certifi==2026.11.20

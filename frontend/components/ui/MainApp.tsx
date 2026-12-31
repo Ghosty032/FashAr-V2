@@ -18,7 +18,7 @@ export default function MainApp() {
     setAnalysisData(data);
     setView("results");
 
-    // Auto-save to Supabase in background. The occasion and persona come from the Scanner
+    // Auto-save to history in the background. The occasion and persona come from the Scanner
     // rather than from `data` — the analysis response has never carried them, which is why
     // those columns were always null.
     try {

@@ -1,7 +1,7 @@
 """
 Ratings sync: how star ratings change a product's retrieval weight.
 
-Supabase and Pinecone are stubbed, so no network or credentials are needed.
+Postgres and Pinecone are stubbed, so no network or credentials are needed.
 """
 
 import sys
@@ -31,13 +31,15 @@ class FakeIndex:
 @pytest.fixture
 def run_sync(monkeypatch):
     def run(records, ratings):
-        rows = SimpleNamespace(data=[{"product_id": p, "rating": r} for p, r in ratings])
-        query = SimpleNamespace(select=lambda _: SimpleNamespace(execute=lambda: rows))
-        monkeypatch.setattr(sync, "create_client",
-                            lambda *a: SimpleNamespace(table=lambda _: query))
+        by_product = {}
+        for product_id, rating in ratings:
+            by_product.setdefault(product_id, []).append(rating)
+        monkeypatch.setattr(sync, "fetch_ratings", lambda: {
+            p: (sum(r) / len(r), len(r)) for p, r in by_product.items()
+        })
         monkeypatch.setattr(sync, "Pinecone",
                             lambda **k: SimpleNamespace(Index=lambda _: FakeIndex(records)))
-        for name in ("PINECONE_KEY", "SUPABASE_URL", "SUPABASE_KEY"):
+        for name in ("PINECONE_KEY", "DATABASE_URL"):
             monkeypatch.setattr(sync, name, "test")
         sync.main()
         return records
