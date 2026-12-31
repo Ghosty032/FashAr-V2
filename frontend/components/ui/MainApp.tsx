@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import Scanner, { type AnalysisContext } from "./Scanner";
 import Results from "./Results";
 import History from "./History";
 import { FinalAnalysis } from "@/lib/types/ai";
-import { Clock } from "lucide-react";
+import { Clock, UserRound } from "lucide-react";
 
 type View = "scanner" | "results" | "history";
 
@@ -43,9 +44,16 @@ export default function MainApp() {
 
   return (
     <div className="w-full">
-      {/* History button — show on scanner view */}
+      {/* Profile and history — show on scanner view */}
       {view === "scanner" && (
-        <div className="flex justify-end max-w-2xl mx-auto mb-4">
+        <div className="flex justify-end gap-2 max-w-2xl mx-auto mb-4">
+          <Link
+            href="/onboarding"
+            className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-900 transition-colors bg-white px-4 py-2 rounded-full border border-gray-200 shadow-sm dark:bg-gray-900 dark:text-gray-400 dark:hover:text-gray-100 dark:border-gray-800"
+          >
+            <UserRound className="w-4 h-4" />
+            Style Profile
+          </Link>
           <button
             onClick={() => setView("history")}
             className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-900 transition-colors bg-white px-4 py-2 rounded-full border border-gray-200 shadow-sm dark:bg-gray-900 dark:text-gray-400 dark:hover:text-gray-100 dark:border-gray-800"

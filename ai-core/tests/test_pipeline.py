@@ -6,8 +6,10 @@ Live retrieval is covered separately in test_retrieval_live.py.
 """
 
 import asyncio
+from types import SimpleNamespace
 
 import pytest
+from pydantic import ValidationError
 
 from app.schemas.models import CritiqueResult, ScanResult, ScoreBreakdown
 
@@ -49,6 +51,43 @@ BASE_FORM = {
     "style_persona": "Minimalist",
     "text_description": "navy jeans and a white tee",
 }
+
+
+# ==========================================================================================
+# Model output that is almost right
+# ==========================================================================================
+
+@pytest.mark.parametrize("raw, expected", [
+    (68.75, 69), (70, 70), ("72.4", 72), (104, 100), (-3, 0),
+])
+def test_scores_are_rounded_and_clamped(raw, expected):
+    """The critic averages four rubrics, so a fractional score is normal, not an error."""
+    assert make_critique(score=raw).style_score == expected
+
+
+@pytest.mark.parametrize("raw", ["excellent", None, float("nan")])
+def test_non_numeric_scores_are_still_rejected(raw):
+    with pytest.raises(ValidationError):
+        make_critique(score=raw)
+
+
+@pytest.mark.asyncio
+async def test_scan_accepts_a_bare_garment_array(monkeypatch):
+    from app.nodes import scan as node
+
+    garment = ('{"garment_type": "%s", "color": "navy", "texture_or_fabric": "denim", '
+               '"fit": "slim", "confidence_score": 0.9}')
+
+    async def fake_invoke(*args, **kwargs):
+        return SimpleNamespace(content=f"[{garment % 'jeans'}, {garment % 'jacket'}]")
+
+    monkeypatch.setattr(node, "ChatNVIDIA", lambda **kwargs: None)
+    monkeypatch.setattr(node, "ainvoke_with_retry", fake_invoke)
+
+    out = await node.scan_outfit({"text_description": "navy jeans and a denim jacket"})
+
+    assert "error" not in out
+    assert [i.garment_type for i in out["scan_result"].detected_items] == ["jeans", "jacket"]
 
 
 # ==========================================================================================
@@ -233,6 +272,41 @@ async def test_weather_suppression_switches_to_boosted_gap(monkeypatch):
     })
 
     assert seen["gap_type"] == "footwear"
+
+
+@pytest.mark.parametrize("temp, condition, in_hint, in_note", [
+    (4, "clear", ["warm"], ["warmer"]),
+    (18, "rain", ["water-resistant"], ["Rain"]),
+    (4, "rain", ["warm", "water-resistant"], ["warmer", "Rain"]),
+])
+@pytest.mark.asyncio
+async def test_cold_and_rain_influence_the_search(monkeypatch, temp, condition, in_hint, in_note):
+    """
+    Regression: boosts only applied when a gap was suppressed, which only happens in heat,
+    so the UI promised cold and rain adjustments that never reached the search.
+    """
+    from app.nodes import retrieve as node
+    from app.services.weather_service import weather_rules
+
+    seen = {}
+    monkeypatch.setattr(node, "query_products", lambda **k: (seen.update(k), [])[1])
+    rules = weather_rules(temp, condition, "Oslo")
+
+    await node.retrieve_products({
+        "critique_result": make_critique(gap="accessory", query="brown leather belt"),
+        "weather_context": rules,
+    })
+
+    assert seen["gap_type"] == "accessory"  # the critic's gap still decides what is sold
+    assert seen["gap_query"].startswith("brown leather belt")
+    assert all(term in seen["gap_query"] for term in in_hint)
+    assert all(term in rules["weather_note"] for term in in_note)
+
+
+def test_mild_weather_changes_nothing():
+    from app.services.weather_service import weather_rules
+
+    assert not any(weather_rules(18, "clear", "Oslo").values())
 
 
 @pytest.mark.asyncio

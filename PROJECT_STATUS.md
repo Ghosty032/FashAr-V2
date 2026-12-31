@@ -170,8 +170,8 @@ bypassing the routes and their `user_id` filters entirely.
 constructed service-role client. All three routes now use it. Built lazily on purpose, so a
 missing variable fails one request with a clear message instead of breaking the Vercel build.
 
-`scripts/enable_rls.sql` enables RLS on `wardrobe_history` and `product_ratings` with **no
-policies**. Service-role bypasses RLS, so the routes keep working while the anon key loses
+`scripts/enable_rls.sql` enables RLS on `users`, `wardrobe_history` and `product_ratings` with
+**no policies**. Service-role bypasses RLS, so the routes keep working while the anon key loses
 all access.
 
 **Consequence to remember:** there is now no database-level safety net. Authorization lives

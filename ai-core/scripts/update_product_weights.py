@@ -36,7 +36,7 @@ SUPABASE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY")
 
 def calculate_weight(avg_rating: float, count: int) -> float:
     """
-    Convert average rating (1-5) into a retrieval_weight multiplier.
+    Convert average rating (1-5) into a multiplier on the product's base weight.
     - 5.0 avg → 1.25x boost
     - 3.0 avg → 1.0x (neutral)
     - 1.0 avg → 0.75x penalty
@@ -46,6 +46,24 @@ def calculate_weight(avg_rating: float, count: int) -> float:
     damping = min(count / 5.0, 1.0) 
     raw_weight = 0.75 + (avg_rating - 1.0) * 0.125  # Maps 1→0.75, 3→1.0, 5→1.25
     return round(1.0 + (raw_weight - 1.0) * damping, 4)
+
+
+def fetch_base_weights(index, product_ids: list[str]) -> dict[str, float]:
+    """
+    The curated weight each product had before any user ratings, keyed by product id.
+
+    Ratings scale this rather than replace it. Replacing it meant one 5-star rating (1.05
+    after damping) demoted a product seeded at 1.3. Records seeded before `base_weight`
+    existed fall back to their current retrieval_weight, which main() then stores as
+    base_weight so that daily runs do not compound. Unknown ids are absent from the result.
+    """
+    base: dict[str, float] = {}
+    for i in range(0, len(product_ids), 50):
+        resp = index.fetch(ids=product_ids[i:i + 50], namespace=PINECONE_NAMESPACE)
+        for product_id, record in resp.vectors.items():
+            meta = record.metadata or {}
+            base[product_id] = float(meta.get("base_weight", meta.get("retrieval_weight", 1.0)))
+    return base
 
 
 def main():
@@ -84,10 +102,17 @@ def main():
     pc = Pinecone(api_key=PINECONE_KEY)
     index = pc.Index(INDEX_NAME)
 
+    base_weights = fetch_base_weights(index, list(agg))
+
     updates = 0
     for product_id, stats in agg.items():
+        if product_id not in base_weights:
+            print(f"  - {product_id}: not in the catalog, skipped")
+            continue
+
         avg = stats["total"] / stats["count"]
-        weight = calculate_weight(avg, stats["count"])
+        base = base_weights[product_id]
+        weight = round(base * calculate_weight(avg, stats["count"]), 4)
 
         try:
             index.update(
@@ -96,6 +121,7 @@ def main():
                     "rating_score": round(avg, 2),
                     "rating_count": stats["count"],
                     "retrieval_weight": weight,
+                    "base_weight": base,
                 },
                 # Records are written into this namespace by seed_products.py. Omitting it
                 # targets a different namespace, where the update silently does nothing.

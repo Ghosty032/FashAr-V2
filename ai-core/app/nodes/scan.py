@@ -6,7 +6,7 @@ from app.schemas.state import AgentState
 from app.schemas.models import ScanResult
 from app.prompts.prompts import SCANNER_SYSTEM_PROMPT
 from app.config import LLM_TIMEOUT_SECONDS, VISION_MODEL, TEXT_SCAN_MODEL
-from app.json_utils import coerce_to_dict, extract_json_object
+from app.json_utils import coerce_to_dict, extract_json
 from app.nim import ainvoke_with_retry
 
 
@@ -58,12 +58,12 @@ async def scan_outfit(state: AgentState) -> dict:
         raw_response = await ainvoke_with_retry(llm, messages, LLM_TIMEOUT_SECONDS)
         raw_text = getattr(raw_response, "content", str(raw_response))
 
-        result_dict = extract_json_object(raw_text)
-        if not result_dict:
+        parsed = extract_json(raw_text)
+        if not parsed:
             raise ValueError(f"Could not extract JSON from model response: {raw_text[-400:]}")
 
         # Some models return just the garment array when that is the schema's main field.
-        result_dict = coerce_to_dict(result_dict, "detected_items", {"color_palette": []})
+        result_dict = coerce_to_dict(parsed, "detected_items", {"color_palette": []})
         if result_dict is None:
             raise ValueError("Model response was neither a JSON object nor an array.")
 

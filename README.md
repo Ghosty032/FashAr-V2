@@ -25,7 +25,7 @@ https://fash-ar-v2.vercel.app/
   The critic describes the missing piece the way a product listing would — *"structured navy wool blazer with natural shoulder"* — and Pinecone embeds that phrase server-side to search the catalog, filtered by gap type, gender, body type and size, then reranked by community ratings.
 
 - 🌤️ **Context-Aware Styling**
-  Live local weather (OpenWeatherMap) suppresses or boosts gap types before retrieval, so you aren't recommended a wool coat at 30 °C.
+  Live local weather (OpenWeatherMap) shapes the product search: heavy layers are dropped above 28 °C, and warmer or water-resistant pieces rank higher in the cold or rain.
 
 - 🌗 **Premium UI & Dark Mode**
   A glassmorphism-inspired interface built with Next.js 16, Tailwind CSS 4, and dynamic animations, with class-based dark mode.
@@ -127,7 +127,7 @@ through `AgentState` (`schemas/state.py`), which also carries an `error` channel
 
 Picks `VISION_MODEL` for images, `TEXT_SCAN_MODEL` for text. Makes **one** call via
 `ainvoke_with_retry`, then extracts JSON from the raw text with
-[`json_utils.extract_json_object`](ai-core/app/json_utils.py) rather than chaining
+[`json_utils.extract_json`](ai-core/app/json_utils.py) rather than chaining
 `JsonOutputParser` — reasoning models narrate before answering, which the parser rejects
 outright. Produces `ScanResult`.
 
@@ -146,7 +146,8 @@ field is the hinge between critique and retrieval.
 [`nodes/retrieve.py:27`](ai-core/app/nodes/retrieve.py#L27) — `retrieve_products`
 
 Short-circuits when `style_score ≥ 90` or `gap_type == "none"`. Applies weather rules: a
-suppressed gap switches to a boosted one, or retrieval is skipped. Calls Pinecone through
+suppressed gap switches to a boosted one, or retrieval is skipped, and cold or rain adds a
+short hint to the search text so suitable pieces rank higher. Calls Pinecone through
 `asyncio.to_thread` — the SDK is synchronous and would otherwise block the event loop.
 
 ### 8. Vector search
@@ -171,7 +172,7 @@ Otherwise a `FinalAnalysis` is returned.
 `onAnalysisComplete(data, { occasion, persona })` — the context is passed separately
 because the analysis response never carried it.
 
-[`MainApp.tsx:16`](frontend/components/ui/MainApp.tsx#L16) switches to the results view
+[`MainApp.tsx:17`](frontend/components/ui/MainApp.tsx#L17) switches to the results view
 **immediately**, then saves to `/api/history` in the background. A failed save logs but does
 not block the user from seeing their result. `Results.tsx` renders; each star click POSTs to
 `/api/rate`, which eventually feeds `retrieval_weight` back into step 8 via the daily
@@ -352,8 +353,8 @@ the catalog. Pinecone computes the embeddings server-side, so this needs only
 
 Apply [`scripts/enable_rls.sql`](scripts/enable_rls.sql) in the Supabase SQL editor **after**
 deploying, not before. It enables Row-Level Security with no policies, which locks the
-public anon key out of `wardrobe_history` and `product_ratings` while the service-role key
-used by the API routes continues to work. Rotate the anon key afterwards.
+public anon key out of `users`, `wardrobe_history` and `product_ratings` while the
+service-role key used by the API routes continues to work. Rotate the anon key afterwards.
 
 For a fresh database, apply [`scripts/schema.sql`](scripts/schema.sql) instead — it creates
 all three tables and enables RLS in one pass.

@@ -41,7 +41,7 @@ export default function Home() {
           {isSignedIn ? (
             <UserButton appearance={{ elements: { userButtonAvatarBox: "w-10 h-10 shadow-sm border border-gray-200 dark:border-gray-800" } }} />
           ) : (
-            <SignInButton mode="modal">
+            <SignInButton mode="modal" signUpForceRedirectUrl="/onboarding">
               <button className="text-sm font-medium text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-white/20 transition-all px-4 py-2.5 rounded-xl border border-transparent dark:bg-white/10 dark:border-white/10 shadow-sm dark:shadow-none">Log In</button>
             </SignInButton>
           )}
@@ -86,7 +86,7 @@ export default function Home() {
                   <ArrowRight className="w-5 h-5 relative group-hover:translate-x-1 transition-transform" />
                 </button>
               ) : (
-                <SignInButton mode="modal">
+                <SignInButton mode="modal" signUpForceRedirectUrl="/onboarding">
                   <button className="group relative inline-flex items-center gap-2 bg-black dark:bg-white text-white dark:text-black px-8 py-4 rounded-2xl font-semibold hover:scale-105 active:scale-95 transition-all shadow-[0_8px_30px_rgb(0,0,0,0.12)] hover:shadow-[0_8px_30px_rgb(255,255,255,0.12)] overflow-hidden">
                     <span className="absolute inset-0 bg-white/20 dark:bg-black/10 translate-y-full group-hover:translate-y-0 transition-transform duration-300 ease-out" />
                     <span className="relative">Start Analyzing</span>
