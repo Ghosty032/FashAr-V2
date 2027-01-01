@@ -10,7 +10,7 @@ import asyncio
 
 import pytest
 
-from app.json_utils import coerce_to_dict, extract_json_object
+from app.json_utils import coerce_to_dict, extract_json, extract_json_object
 from app.nim import ainvoke_with_retry, is_transient
 
 
@@ -71,6 +71,43 @@ def test_empty_object_is_not_an_answer():
     assert extract_json_object("{}") is None
 
 
+def test_unpaired_quote_in_prose_does_not_hide_the_answer():
+    """Fashion prose is full of inch marks; one used to swallow everything after it."""
+    assert extract_json_object('The 3" heel works. {"style_score": 70}') == {"style_score": 70}
+
+
+def test_single_object_wrapped_in_a_list_is_unwrapped():
+    assert extract_json_object('[{"style_score": 70}]') == {"style_score": 70}
+
+
+# ==========================================================================================
+# extract_json — arrays
+# ==========================================================================================
+
+def test_bare_array_keeps_every_item():
+    """Used to come back as just the last garment, which then failed validation."""
+    raw = 'Garments:\n[{"garment_type": "jeans"}, {"garment_type": "tee"}]'
+    assert extract_json(raw) == [{"garment_type": "jeans"}, {"garment_type": "tee"}]
+
+
+def test_array_inside_an_object_is_not_the_answer():
+    raw = '{"detected_items": [{"garment_type": "tee"}], "color_palette": []}'
+    assert extract_json(raw) == {"detected_items": [{"garment_type": "tee"}], "color_palette": []}
+
+
+def test_bracketed_prose_does_not_swallow_the_answer():
+    assert extract_json('Scores lie in [1, 100). {"a": 1}') == {"a": 1}
+
+
+@pytest.mark.parametrize("raw", [
+    '[{"garment_type": "jeans"}, {"garm',
+    '{"detected_items": [{"garment_type": "jeans"}], "color_pal',
+])
+def test_truncated_array_returns_none(raw):
+    """A complete inner fragment must not pass for the whole answer."""
+    assert extract_json(raw) is None
+
+
 # ==========================================================================================
 # coerce_to_dict
 # ==========================================================================================
@@ -79,6 +116,11 @@ def test_list_is_wrapped_under_the_named_key():
     """Models sometimes return just the array when that is the schema's main field."""
     out = coerce_to_dict([{"garment_type": "tee"}], "detected_items", {"color_palette": []})
     assert out == {"detected_items": [{"garment_type": "tee"}], "color_palette": []}
+
+
+def test_list_holding_the_full_object_is_unwrapped():
+    full = {"detected_items": [{"garment_type": "tee"}], "color_palette": []}
+    assert coerce_to_dict([full], "detected_items", {"color_palette": []}) == full
 
 
 def test_dict_passes_through():

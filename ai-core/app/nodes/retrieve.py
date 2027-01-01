@@ -67,6 +67,11 @@ async def retrieve_products(state: AgentState) -> dict:
     gap_query = getattr(critique, "gap_query", "") if critique else ""
     if not gap_query or (critique and gap != critique.gap_type):
         gap_query = _build_fallback_query(gap, scan)
+
+    # Lean the search toward weather-appropriate pieces within this gap.
+    hint = weather.get("search_hint")
+    if hint:
+        gap_query = f"{gap_query}, {hint}"
     print(f"Searching catalog for: {gap_query!r}")
 
     try:

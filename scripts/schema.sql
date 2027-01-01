@@ -1,5 +1,7 @@
 -- ==========================================================================================
--- FASHR — Supabase schema
+-- FASHR — Postgres schema
+--
+-- Works on any Postgres 13 or later, local or hosted.
 --
 -- This file is the canonical definition of the database the application actually uses.
 --
@@ -144,12 +146,14 @@ create trigger product_ratings_touch_updated_at
 -- ==========================================================================================
 -- ROW LEVEL SECURITY
 --
--- RLS is enabled with NO policies, which denies the anon and authenticated roles entirely.
--- That is intentional. The public anon key ships to every browser via its NEXT_PUBLIC_
--- prefix, so it must not be able to reach these tables.
+-- RLS is enabled with NO policies, which denies every role except the tables' owner. That
+-- matters on Supabase, which serves these tables over a public REST API to anyone holding the
+-- anon key. On other hosts it is harmless.
 --
--- The API routes use the service-role key, which bypasses RLS. Authorization therefore
--- lives exclusively in those route handlers: verify the Clerk session, then filter by that
+-- The app connects through DATABASE_URL as the owner, which RLS does not restrict, so run this
+-- file with that same role.
+--
+-- Authorization therefore lives exclusively in the API route handlers: verify the Clerk session, then filter by that
 -- user's id on every query. There is no database-level safety net behind them.
 --
 -- Do NOT write auth.uid() policies here. Authentication is Clerk, so auth.uid() is NULL

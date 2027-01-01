@@ -165,6 +165,8 @@ def main():
             "rating_score": product["rating_score"],
             "rating_count": product["rating_count"],
             "retrieval_weight": product["retrieval_weight"],
+            # Never changed by the ratings sync, which scales it to get retrieval_weight.
+            "base_weight": product["retrieval_weight"],
         })
 
     # Upsert in batches. Pinecone embeds each batch as it arrives, so keep them modest.

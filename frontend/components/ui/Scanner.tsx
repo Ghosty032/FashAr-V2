@@ -5,7 +5,7 @@ import ImageUploadZone from "./ImageUploadZone";
 import { ScanLine, Type, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 import { FinalAnalysis } from "@/lib/types/ai";
-import { errorMessage } from "@/lib/errors";
+import { apiErrorMessage, errorMessage } from "@/lib/errors";
 
 // PRD §5.1.3 — Two-tier occasion system
 const OCCASIONS_TIER1 = ["Casual", "Smart Casual", "Business", "Formal", "Event", "Active"] as const;
@@ -102,7 +102,8 @@ export default function Scanner({ onAnalysisComplete }: ScannerProps) {
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.error || errorData.details || "Failed to analyze outfit");
+        console.error("[Scanner] Analysis failed:", response.status, errorData);
+        throw new Error(apiErrorMessage(errorData, "Failed to analyze outfit. Please try again."));
       }
 
       const data: FinalAnalysis = await response.json();

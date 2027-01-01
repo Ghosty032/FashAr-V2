@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
-import { getSupabaseAdmin } from "@/lib/supabase-admin";
+import { getProfile } from "@/lib/db";
 import { errorMessage, isTimeoutError } from "@/lib/errors";
 
 export const maxDuration = 60; // Allow 60s for AI to respond if on Vercel Pro
@@ -26,12 +26,7 @@ export async function POST(request: Request) {
     // A missing or unreachable profile is not fatal: the analysis still runs, just with
     // unfiltered recommendations.
     try {
-      const supabase = getSupabaseAdmin();
-      const { data: profile } = await supabase
-        .from("users")
-        .select("gender_filter, body_type, size_range")
-        .eq("id", userId)
-        .maybeSingle();
+      const profile = await getProfile(userId);
 
       if (profile) {
         formData.set("gender", profile.gender_filter ?? "unisex");

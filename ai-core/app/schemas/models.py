@@ -1,5 +1,5 @@
-from pydantic import BaseModel, Field
-from typing import List, Literal, Optional
+from pydantic import BaseModel, BeforeValidator, Field
+from typing import Annotated, Any, List, Literal, Optional
 
 # =========================================================================================
 # PHASE 3 - AI CORE SCHEMAS
@@ -7,6 +7,24 @@ from typing import List, Literal, Optional
 # Using Pydantic alongside Langchain's `with_structured_output` ensures the NVIDIA model
 # strictly adheres to this format so the frontend doesn't crash.
 # =========================================================================================
+
+def _normalise_score(value: Any) -> Any:
+    """
+    Round to a whole number and clamp to 0-100.
+
+    The critic is asked for an average of four rubrics, which is usually fractional, and
+    pydantic rejects 68.75 for an int field. That used to discard the entire critique. The
+    clamp matches the CHECK constraint on wardrobe_history.style_score. Anything that is not
+    a number is passed through for pydantic to reject as usual.
+    """
+    try:
+        return max(0, min(100, round(float(value))))
+    except (TypeError, ValueError, OverflowError):
+        return value
+
+
+Score = Annotated[int, BeforeValidator(_normalise_score)]
+
 
 class DetectedItem(BaseModel):
     garment_type: str = Field(description="e.g., 'jeans', 't-shirt', 'blazer', 'sneakers'")
@@ -21,14 +39,14 @@ class ColorPalette(BaseModel):
     harmony_role: Literal["dominant", "secondary", "accent"] = Field(description="The role this color plays in the entire outfit's color harmony")
 
 class ScoreBreakdown(BaseModel):
-    color_cohesion: int = Field(description="Score from 1-100 on how well the colors work together")
-    occasion_appropriateness: int = Field(description="Score from 1-100 on how well it fits the given occasion")
-    silhouette_and_fit: int = Field(description="Score from 1-100 on the proportions and fit")
-    completeness: int = Field(description="Score from 1-100 on whether the outfit feels 'finished' or if it's missing something")
+    color_cohesion: Score = Field(description="Score from 1-100 on how well the colors work together")
+    occasion_appropriateness: Score = Field(description="Score from 1-100 on how well it fits the given occasion")
+    silhouette_and_fit: Score = Field(description="Score from 1-100 on the proportions and fit")
+    completeness: Score = Field(description="Score from 1-100 on whether the outfit feels 'finished' or if it's missing something")
 
 class CritiqueResult(BaseModel):
     """The final structured output from the Critic node."""
-    style_score: int = Field(description="Final overall style score from 1-100")
+    style_score: Score = Field(description="Final overall style score from 1-100")
     score_breakdown: ScoreBreakdown
     narrative_critique: str = Field(description="A 2-4 sentence constructive, sophisticated fashion critique written in an objective, elevated tone.")
     gap_type: Literal["structure", "footwear", "texture", "accessory", "color", "none"] = Field(description="The primary missing element holding the outfit back. Output 'none' if perfect.")

@@ -1,9 +1,9 @@
 -- ==========================================================================================
 -- FASHR — Lock the public anon key out of the application tables
 --
--- Run this in the Supabase SQL editor AFTER deploying the service-role change in
--- frontend/lib/supabase-admin.ts. Running it before will break history and ratings,
--- because the routes would still be using the anon key this script revokes.
+-- Only needed on Supabase. Run it in the Supabase SQL editor once the deployed site uses
+-- either DATABASE_URL (frontend/lib/db.ts) or, in older versions, the service-role key.
+-- Running it while the site still uses the anon key will break history and ratings.
 --
 -- WHY THIS WORKS
 -- NEXT_PUBLIC_SUPABASE_ANON_KEY is public by construction: the NEXT_PUBLIC_ prefix ships
@@ -12,37 +12,45 @@
 -- completely bypassing the Next.js routes and their user_id filters.
 --
 -- Enabling RLS with NO policies denies all access to the anon and authenticated roles.
--- The service_role key bypasses RLS entirely, so the API routes keep working unchanged.
+-- The `postgres` role used by DATABASE_URL owns the tables, and service_role bypasses RLS, so
+-- the API routes keep working unchanged.
 -- Authorization now lives exclusively in those routes: verify the Clerk session, then
 -- filter by that user's id on every query.
 --
--- NOTE: this intentionally does not touch scripts/schema.sql, which describes a different
--- set of tables (users / analyses / ratings) than the ones the code actually uses. That
--- drift is tracked separately — see the Tier 3 review item.
+-- Covers the three tables the application uses. `users` holds emails, body types and sizes.
+-- It was protected in the original schema, but this script does not assume the live table
+-- still is; enabling RLS where it is already on is a no-op.
+--
+-- For a fresh database use scripts/schema.sql instead, which includes this step.
 -- ==========================================================================================
 
+alter table public.users            enable row level security;
 alter table public.wardrobe_history enable row level security;
 alter table public.product_ratings  enable row level security;
 
--- No CREATE POLICY statements. That is the point: default-deny for every role except
--- service_role. If you later add direct browser access to Supabase, add scoped policies
+-- No CREATE POLICY statements. That is the point: default-deny for every role except the
+-- owner and service_role. If you later add direct browser access to Supabase, add scoped policies
 -- here rather than turning RLS back off.
 
 -- ==========================================================================================
 -- VERIFY
--- rowsecurity should be true for both tables, and each should have zero policies.
+-- rowsecurity should be true for all three tables. The second query lists any policies:
+--   * wardrobe_history and product_ratings should have none.
+--   * users may still have the original schema's three "Users can ... own profile" policies.
+--     They compare auth.uid(), which is NULL for the anon key, so they grant it nothing.
+-- Any other policy listed here may be granting access and needs a look.
 -- ==========================================================================================
 
 select tablename, rowsecurity
 from pg_tables
 where schemaname = 'public'
-  and tablename in ('wardrobe_history', 'product_ratings');
+  and tablename in ('users', 'wardrobe_history', 'product_ratings');
 
-select tablename, count(policyname) as policy_count
+select tablename, policyname, roles, cmd, qual, with_check
 from pg_policies
 where schemaname = 'public'
-  and tablename in ('wardrobe_history', 'product_ratings')
-group by tablename;
+  and tablename in ('users', 'wardrobe_history', 'product_ratings')
+order by tablename, policyname;
 
 -- ==========================================================================================
 -- AFTER RUNNING

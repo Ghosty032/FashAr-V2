@@ -38,7 +38,7 @@ FastAPI "AI Core" (Render)
    |
    +-- OpenWeatherMap (suppress/boost recommendations by weather)
 
-Supabase (Postgres)  <-- history + ratings, written only by Next.js routes
+Postgres             <-- profiles, history + ratings, used only by Next.js routes
 Clerk                <-- auth
 ```
 
@@ -142,7 +142,8 @@ it. It should be deleted.
 
 **Missing and required** (added by the Tier 1 work, not yet configured anywhere):
 
-- `SUPABASE_SERVICE_ROLE_KEY` — from the Supabase dashboard, Settings → API → `service_role`
+- `DATABASE_URL` and, on Supabase, `DATABASE_CA_CERT` — these replace
+  `SUPABASE_SERVICE_ROLE_KEY`, see [3.8](#38-direct-postgres-access)
 - `GATEWAY_SECRET` — generate with `python -c "import secrets; print(secrets.token_urlsafe(32))"`
 
 Both are needed in `frontend/.env.local`, in Vercel, and (for `GATEWAY_SECRET`) in Render.
@@ -170,8 +171,8 @@ bypassing the routes and their `user_id` filters entirely.
 constructed service-role client. All three routes now use it. Built lazily on purpose, so a
 missing variable fails one request with a clear message instead of breaking the Vercel build.
 
-`scripts/enable_rls.sql` enables RLS on `wardrobe_history` and `product_ratings` with **no
-policies**. Service-role bypasses RLS, so the routes keep working while the anon key loses
+`scripts/enable_rls.sql` enables RLS on `users`, `wardrobe_history` and `product_ratings` with
+**no policies**. Service-role bypasses RLS, so the routes keep working while the anon key loses
 all access.
 
 **Consequence to remember:** there is now no database-level safety net. Authorization lives
@@ -426,6 +427,22 @@ size filter narrows results, against the live index:
 ```
 
 `tsc --noEmit` passes clean. Tier 1 gate tests re-run green after every later change.
+
+---
+
+### 3.8 Direct Postgres access
+
+Added 2027-01-01. The Supabase client is gone. `frontend/lib/db.ts` holds every query and talks
+to Postgres through `DATABASE_URL`, so development can use a local server and production can use
+any host. Earlier sections describe the service-role client this replaced.
+
+- **Existing data stays put.** The queries were tested against `schema.sql` and against the
+  original `users` table, whose enum columns may still be what is live.
+- **RLS still matters on Supabase.** Its public REST API exists whether or not the app uses it.
+- **The ratings sync averages in SQL.** It previously read rows through the REST API, which
+  returns at most 1,000 by default.
+- **Not yet run against the live database.** Set `DATABASE_URL` and `DATABASE_CA_CERT` in Vercel
+  and in the GitHub Actions secrets before merging.
 
 ---
 

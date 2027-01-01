@@ -15,6 +15,23 @@ export function errorMessage(err: unknown, fallback = "Something went wrong"): s
   return fallback;
 }
 
+/**
+ * Pick the message to show from an API error body of the form { error, details }.
+ *
+ * `details` carries the actual reason ("Rate limit reached…"); `error` is only a category
+ * ("AI Engine Error"). Details that are not a string (FastAPI validation errors) or that run
+ * long (raw model output) are not fit for a toast, so those use the fallback.
+ */
+export function apiErrorMessage(body: unknown, fallback: string): string {
+  if (!body || typeof body !== "object") return fallback;
+  const { error, details } = body as { error?: unknown; details?: unknown };
+
+  if (details) {
+    return typeof details === "string" && details.length <= 160 ? details : fallback;
+  }
+  return typeof error === "string" && error ? error : fallback;
+}
+
 /** True for the DOMException an AbortSignal.timeout() raises. */
 export function isTimeoutError(err: unknown): boolean {
   return (

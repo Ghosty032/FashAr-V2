@@ -31,16 +31,16 @@ jobs:
           cache-dependency-path: ai-core/requirements-dev.txt
 
       - name: Install dependencies
-        # requirements-dev brings in the supabase client, which the web service itself
-        # does not need.
+        # requirements-dev brings in the Postgres driver, which the web service itself does
+        # not need.
         run: pip install -r ai-core/requirements-dev.txt
 
       - name: Sync ratings into Pinecone
         env:
           PINECONE_KEY: ${{ secrets.PINECONE_KEY }}
           PINECONE_INDEX: ${{ vars.PINECONE_INDEX || 'fashr-products-v2' }}
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          # Service-role, not anon: RLS denies the anon key, which would make this report
-          # "no ratings found" forever instead of failing loudly.
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          # Same values as in Vercel. GitHub runners have no IPv6, so with Supabase this has
+          # to be the pooler address, not the direct one.
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATABASE_CA_CERT: ${{ secrets.DATABASE_CA_CERT }}
         run: python ai-core/scripts/update_product_weights.py
