@@ -6,7 +6,7 @@ import { useAppState } from "@/components/AppState";
 import { describeOutfit, OCCASIONS, OUTFITS } from "@/lib/outfits";
 import ChoiceChips from "./ChoiceChips";
 import ImageUploadZone from "./ImageUploadZone";
-import Piece from "./Pieces";
+import Moon from "./Moon";
 
 const STYLE_PERSONAS = ["Minimalist", "Streetwear", "Old Money", "Business Core", "Y2K", "Outdoor / Utilitarian"] as const;
 
@@ -40,17 +40,15 @@ export default function Scanner({ outfitSlug }: { outfitSlug?: string }) {
 
   if (analyzing) {
     return (
-      <div className="pattern-paper flex flex-col items-center rounded-xl border border-line px-6 py-14 text-center">
-        <Piece name="structure" missing sewing className="h-48 w-48" />
-        <div role="status" className="mt-8 rounded-md bg-sheet px-4">
-          <h1 className="text-2xl font-bold font-stretch-expanded tracking-tight">Looking for the missing piece</h1>
-          <p className="mt-2 max-w-[48ch] text-muted">
+      <div className="panel deep flex flex-col items-center px-6 py-16 text-center">
+        <Moon className="h-40 w-40" />
+        <div role="status" className="mt-10">
+          <h1 className="display text-4xl sm:text-5xl">Looking for the missing piece</h1>
+          <p className="mx-auto mt-4 max-w-[48ch]">
             This can take up to a minute. You can look around FashAr meanwhile, and we&apos;ll tell you when it&apos;s done.
           </p>
         </div>
-        <button type="button" onClick={cancel} className="mt-6 rounded-md border border-line bg-sheet px-5 py-2.5 font-semibold hover:border-muted">
-          Cancel
-        </button>
+        <button type="button" onClick={cancel} className="btn btn-quiet mt-8">Cancel</button>
       </div>
     );
   }
@@ -77,7 +75,7 @@ export default function Scanner({ outfitSlug }: { outfitSlug?: string }) {
               type="button"
               aria-pressed={draft.mode === value}
               onClick={() => updateDraft({ mode: value })}
-              className={`border-b-2 pb-1 font-semibold transition-colors ${draft.mode === value ? "border-ink" : "border-transparent text-muted hover:text-ink"}`}
+              className={`border-b-4 pb-1 font-bold transition-colors ${draft.mode === value ? "border-blue dark:border-cyan" : "border-transparent text-muted hover:text-ink"}`}
             >
               {label}
             </button>
@@ -98,14 +96,14 @@ export default function Scanner({ outfitSlug }: { outfitSlug?: string }) {
               onChange={(e) => updateDraft({ text: e.target.value })}
               aria-label="Describe your outfit"
               placeholder="Dark navy slim jeans, a white oversized linen shirt worn untucked, and brown leather Chelsea boots"
-              className="h-64 w-full resize-none rounded-xl border border-line bg-sheet p-5 leading-relaxed placeholder:text-muted lg:h-[420px]"
+              className="h-64 w-full resize-none border-2 border-line bg-sheet p-5 leading-relaxed placeholder:text-muted lg:h-[420px]"
             />
           </>
         )}
       </div>
 
       <div className="space-y-7">
-        <h1 className="text-3xl font-bold font-stretch-expanded tracking-tight">Where are you wearing it?</h1>
+        <h1 className="display text-5xl sm:text-6xl">Where are you wearing it?</h1>
 
         <ChoiceChips legend="Occasion" name="occasion" options={OCCASIONS} selected={draft.occasion} onToggle={(occasion) => updateDraft({ occasion })} />
 
@@ -119,7 +117,7 @@ export default function Scanner({ outfitSlug }: { outfitSlug?: string }) {
             value={draft.occasionDetail}
             onChange={(e) => updateDraft({ occasionDetail: e.target.value })}
             placeholder="Rooftop bar, law firm interview, outdoor wedding"
-            className="mt-2.5 w-full rounded-md border border-line bg-sheet px-4 py-2.5 placeholder:text-muted"
+            className="mt-2.5 w-full border-2 border-line bg-sheet px-4 py-2.5 placeholder:text-muted"
           />
         </div>
 
@@ -130,7 +128,7 @@ export default function Scanner({ outfitSlug }: { outfitSlug?: string }) {
             type="checkbox"
             checked={draft.useWeather}
             onChange={(e) => updateDraft({ useWeather: e.target.checked })}
-            className="mt-1 h-4 w-4 shrink-0 accent-ink"
+            className="mt-1 h-4 w-4 shrink-0 accent-blue"
           />
           <span>
             <span className="font-semibold">Suggest for today&apos;s weather</span>
@@ -150,7 +148,7 @@ export default function Scanner({ outfitSlug }: { outfitSlug?: string }) {
             type="submit"
             disabled={blocker !== ""}
             aria-describedby={blocker ? "scan-blocker" : undefined}
-            className="w-full rounded-md bg-ink px-6 py-4 text-lg font-semibold text-paper transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-40"
+            className="btn w-full py-4 text-xl"
           >
             {error ? "Try again" : "Analyze my outfit"}
           </button>

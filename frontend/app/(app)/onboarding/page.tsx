@@ -99,7 +99,7 @@ export default function Onboarding() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <h1 className="text-3xl font-bold font-stretch-expanded tracking-tight sm:text-4xl">Your measurements, roughly</h1>
+      <h1 className="display text-5xl sm:text-6xl">Your measurements, roughly</h1>
       <p className="mt-3 max-w-[55ch] text-muted">
         We use these to suggest pieces that come in your size and suit your build. You can change them anytime.
       </p>
@@ -125,7 +125,7 @@ export default function Onboarding() {
             value={brands}
             onChange={(e) => setBrands(e.target.value)}
             placeholder="Uniqlo, Carhartt, COS"
-            className="mt-2.5 w-full rounded-md border border-line bg-sheet px-4 py-2.5 placeholder:text-muted"
+            className="mt-2.5 w-full border-2 border-line bg-sheet px-4 py-2.5 placeholder:text-muted"
           />
         </div>
 
@@ -134,7 +134,7 @@ export default function Onboarding() {
           <button
             type="submit"
             disabled={isLoading || isSubmitting || missing !== ""}
-            className="w-full rounded-md bg-ink px-6 py-3.5 text-lg font-semibold text-paper transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
+            className="w-full btn text-lg sm:w-auto"
           >
             {isLoading ? "Loading…" : isSubmitting ? "Saving…" : "Save profile"}
           </button>

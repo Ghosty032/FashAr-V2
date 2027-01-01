@@ -13,7 +13,7 @@ export default function ExplorePage() {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto max-w-6xl px-4 pb-28 pt-10 sm:px-6 sm:pb-20 sm:pt-12">
+      <main className="animate-enter mx-auto max-w-6xl px-4 pb-28 pt-10 sm:px-6 sm:pb-20 sm:pt-12">
         <Explore />
       </main>
       <AppNav placement="bottom" />

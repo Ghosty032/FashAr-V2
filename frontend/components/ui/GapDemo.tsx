@@ -10,9 +10,9 @@ export default function GapDemo() {
   const at = (x: number, y: number, scale: number) => `translate(${x} ${y}) scale(${scale})`;
 
   return (
-    <figure className="rounded-xl border border-line overflow-hidden bg-sheet">
-      <div className="pattern-paper px-3 py-4 sm:px-6">
-        <svg viewBox="0 0 560 500" className="w-full h-auto max-h-[460px]" role="img"
+    <figure className="panel flex flex-1 flex-col">
+      <div className="tray relative min-h-24 flex-1">
+        <svg viewBox="0 0 560 500" className="absolute inset-0 h-full w-full p-3 sm:p-5" role="img"
           aria-label={`An outfit laid out flat, with the ${GAP_COPY[gap].label.toLowerCase()} piece missing`}>
           <g transform={at(8, 6, 1.2)}><PieceShape name="structure" missing={gap === "structure"} /></g>
           <g transform={at(262, 10, 1.02)}><PieceShape name="texture" missing={gap === "texture"} /></g>
@@ -23,23 +23,21 @@ export default function GapDemo() {
         </svg>
       </div>
 
-      <figcaption className="border-t border-line p-4 sm:p-5">
-        <div role="group" aria-label="Choose the missing piece" className="flex flex-wrap gap-2">
+      <figcaption className="p-4 sm:p-6">
+        <div role="group" aria-label="Choose the missing piece" className="flex flex-wrap gap-x-3 gap-y-2.5">
           {GAPS.map((g) => (
             <button
               key={g}
               type="button"
               aria-pressed={gap === g}
               onClick={() => setGap(g)}
-              className={`rounded-md border px-3 py-1.5 text-sm font-medium transition-colors ${
-                gap === g ? "border-stitch text-stitch" : "border-line text-muted hover:text-ink hover:border-muted"
-              }`}
+              className="chip"
             >
               {GAP_COPY[g].label}
             </button>
           ))}
         </div>
-        <p className="mt-3 text-sm text-muted" aria-live="polite">
+        <p className="mt-3 text-sm text-muted sm:text-base" aria-live="polite">
           Missing {GAP_COPY[gap].label.toLowerCase()}? FashAr might suggest:{" "}
           <span className="font-medium text-ink">{GAP_COPY[gap].example}.</span>
         </p>

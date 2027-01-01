@@ -50,14 +50,14 @@ export default function ImageUploadZone({ onImageReady, onClear, previewUrl }: I
 
   if (previewUrl) {
     return (
-      <div className="relative overflow-hidden rounded-xl border border-line bg-sheet">
+      <div className="panel relative">
         {/* A local blob: next/image has nothing to optimize here. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={previewUrl} alt="Your outfit" className="h-80 w-full object-contain lg:h-[420px]" />
         <button
           type="button"
           onClick={onClear}
-          className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-md bg-ink px-3 py-2 text-sm font-semibold text-paper"
+          className="absolute right-3 top-3 inline-flex items-center gap-1.5 bg-night px-3 py-2 text-sm font-bold text-white"
         >
           <X className="h-4 w-4" aria-hidden="true" /> Remove photo
         </button>
@@ -65,13 +65,13 @@ export default function ImageUploadZone({ onImageReady, onClear, previewUrl }: I
     );
   }
 
-  const button = "inline-flex items-center gap-2 rounded-md px-4 py-2.5 font-semibold";
+  const button = "btn items-center gap-2";
 
   return (
     <div
       {...getRootProps({
-        className: `pattern-paper flex h-64 flex-col items-center justify-center rounded-xl border-2 p-6 text-center transition-colors lg:h-[420px] ${
-          isDragActive ? "border-ink" : "border-line"
+        className: `panel tray flex h-64 flex-col items-center justify-center p-6 text-center transition-colors lg:h-[420px] ${
+          isDragActive ? "brightness-110" : ""
         }`,
       })}
     >
@@ -89,19 +89,19 @@ export default function ImageUploadZone({ onImageReady, onClear, previewUrl }: I
         }}
       />
       {isCompressing ? (
-        <p role="status" className="flex items-center gap-2 rounded-md bg-sheet px-3 py-1 font-medium">
+        <p role="status" className="flex items-center gap-2 font-bold">
           <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> Preparing your photo
         </p>
       ) : (
-        <div className="rounded-md bg-sheet px-4 py-2">
-          <p className="text-lg font-semibold">{isDragActive ? "Drop it here" : "Add a full-length photo"}</p>
-          <p className="mt-1 text-sm text-muted">JPEG, PNG or WebP. Photos aren&apos;t kept in your history.</p>
-          <div className="mt-4 flex flex-wrap justify-center gap-2">
+        <div>
+          <p className="display text-3xl">{isDragActive ? "Drop it here" : "Add a full-length photo"}</p>
+          <p className="mt-3 text-sm text-muted">JPEG, PNG or WebP. Photos aren&apos;t kept in your history.</p>
+          <div className="mt-4 flex flex-wrap justify-center gap-4">
             {/* Only phones and tablets have a camera worth pointing at an outfit. */}
-            <button type="button" onClick={() => cameraRef.current?.click()} className={`${button} hidden border border-line pointer-coarse:inline-flex`}>
+            <button type="button" onClick={() => cameraRef.current?.click()} className={`${button} btn-quiet hidden pointer-coarse:inline-flex`}>
               <Camera className="h-4 w-4" aria-hidden="true" /> Take a photo
             </button>
-            <button type="button" onClick={open} className={`${button} bg-ink text-paper`}>
+            <button type="button" onClick={open} className={`${button} inline-flex`}>
               <ImagePlus className="h-4 w-4" aria-hidden="true" /> Choose a photo
             </button>
           </div>

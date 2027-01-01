@@ -52,7 +52,7 @@ const PIECES: Record<PieceName, { box: [number, number]; outline: string[]; seam
       "M18 34C58 2 142 2 182 34L176 62C160 52 150 48 138 46L150 144H112L104 42C76 42 48 48 24 62Z",
     ],
     seams: "M104 42 138 46M110 122 147 122M119 132V144M128 132V144M137 132V144M30 42C66 20 130 18 172 42",
-    fill: "var(--tape)",
+    fill: "var(--cloth-gold)",
   },
   tee: {
     box: [200, 196],

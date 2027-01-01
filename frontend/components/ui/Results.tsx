@@ -6,7 +6,7 @@ import { Cloud, CloudRain, ExternalLink, Snowflake, Star, Sun } from "lucide-rea
 import { toast } from "sonner";
 import { GAP_COPY, isGap, swatch } from "@/lib/gaps";
 import Piece from "./Pieces";
-import TapeScore from "./TapeScore";
+import ScoreBar from "./ScoreBar";
 
 const RUBRICS = [
   ["color_cohesion", "Color"],
@@ -74,47 +74,47 @@ export default function Results({ data, photoUrl }: { data: FinalAnalysis; photo
     <div className="space-y-10">
       <section className={`grid gap-4 ${photoUrl ? "lg:grid-cols-[240px_1fr_240px]" : "lg:grid-cols-[1fr_300px]"}`}>
         {photoUrl && (
-          <div className="overflow-hidden rounded-xl border border-line bg-sheet lg:relative">
+          <div className="panel tray lg:relative">
             {/* A local blob: next/image has nothing to optimize here. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={photoUrl} alt="The outfit you scanned" className="h-72 w-full object-contain lg:absolute lg:inset-0 lg:h-full lg:object-cover" />
           </div>
         )}
-        <div className="rounded-xl border border-line bg-sheet p-6 sm:p-8">
-          <div className="flex flex-wrap items-baseline gap-x-4">
-            <p className="text-7xl font-bold font-stretch-expanded tracking-tight tabular-nums">{style_score}</p>
-            <h1 className="text-xl font-semibold">{verdict(style_score)}</h1>
+        <div className="panel deep p-6 sm:p-8">
+          <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
+            <p className="animate-slam text-[7.5rem] font-black font-stretch-[70%] leading-[0.78] tracking-tighter tabular-nums [text-shadow:6px_5px_0_var(--color-red)] sm:text-[9.5rem]">
+              {style_score}
+            </p>
+            <h1 className="display pb-1 text-3xl sm:text-4xl">{verdict(style_score)}</h1>
           </div>
-          <div className="mt-5">
-            <TapeScore score={style_score} label="Style score" />
-          </div>
+          <div className="mt-7"><ScoreBar big value={style_score} label="Style score" /></div>
 
-          <p className="mt-6 max-w-[65ch] leading-relaxed">{narrative_critique}</p>
+          <p className="mt-7 max-w-[62ch] text-lg leading-relaxed">{narrative_critique}</p>
 
-          <dl className="mt-6 grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4">
+          <dl className="mt-7 grid grid-cols-2 gap-x-8 gap-y-5 sm:grid-cols-4">
             {RUBRICS.filter(([key]) => score_breakdown?.[key] != null).map(([key, label]) => (
               <div key={key}>
-                <dt className="text-sm text-muted">{label}</dt>
-                <dd className="mt-0.5 text-lg font-semibold tabular-nums">{score_breakdown[key]}</dd>
-                <div className="mt-1 h-1.5 rounded-sm bg-paper" aria-hidden="true">
-                  <div className="h-full rounded-sm bg-tape" style={{ width: `${score_breakdown[key]}%` }} />
-                </div>
+                <dt className="text-sm font-semibold text-[#c8f2ff]">{label}</dt>
+                <dd>
+                  <span className="display block text-3xl tabular-nums">{score_breakdown[key]}</span>
+                  <div className="mt-2"><ScoreBar value={score_breakdown[key]} label={label} /></div>
+                </dd>
               </div>
             ))}
           </dl>
         </div>
 
-        <div className="flex flex-col overflow-hidden rounded-xl border border-line bg-sheet">
+        <div className="panel flex flex-col">
           {gap && (
-            <div className="pattern-paper flex flex-1 items-center justify-center border-b border-line p-6">
+            <div className="tray flex flex-1 items-center justify-center p-6">
               <Piece name={gap} missing className="h-48 w-full max-w-[220px]" />
             </div>
           )}
           <div className={`p-5 ${gap ? "" : "my-auto"}`}>
-            <h2 className={`text-lg font-semibold ${gap ? "text-stitch" : ""}`}>
+            <h2 className={`display text-2xl ${gap ? "text-stitch" : ""}`}>
               {gap ? `Missing: ${GAP_COPY[gap].label.toLowerCase()}` : "Nothing missing"}
             </h2>
-            <p className="mt-1 text-sm text-muted">
+            <p className="mt-2 text-muted">
               {gap ? `This outfit needs ${GAP_COPY[gap].means}.` : "This outfit doesn't need another piece."}
             </p>
           </div>
@@ -123,7 +123,7 @@ export default function Results({ data, photoUrl }: { data: FinalAnalysis; photo
 
       {products.length > 0 && (
         <section>
-          <h2 className="text-2xl font-bold font-stretch-expanded tracking-tight">
+          <h2 className="display text-3xl sm:text-4xl">
             {swappedForWeather ? "Better for today's weather" : "Pieces that would finish it"}
           </h2>
           <ul className="mt-4 grid gap-4 sm:grid-cols-3">
@@ -131,9 +131,9 @@ export default function Results({ data, photoUrl }: { data: FinalAnalysis; photo
               const shape = (gap && product.gap_type.includes(gap) ? gap : product.gap_type.find(isGap)) ?? "structure";
               const rated = ratings[product.product_id] ?? 0;
               return (
-                <li key={product.product_id} className="flex flex-col rounded-xl border border-line bg-sheet">
-                  <a href={product.buy_link} target="_blank" rel="noreferrer" className="group flex flex-1 flex-col rounded-t-xl p-4">
-                    <div className="flex h-44 items-center justify-center rounded-md bg-paper p-5">
+                <li key={product.product_id} className="panel flex flex-col">
+                  <a href={product.buy_link} target="_blank" rel="noreferrer" className="group flex flex-1 flex-col p-4">
+                    <div className="flex h-44 items-center justify-center tray p-5">
                       <Piece name={shape} fill={swatch(product.color_family)} className="h-full w-full transition-transform duration-300 group-hover:-translate-y-1" />
                     </div>
                     <p className="mt-4 text-sm text-muted">{product.brand}</p>
@@ -155,7 +155,7 @@ export default function Results({ data, photoUrl }: { data: FinalAnalysis; photo
                           aria-label={`${star} star${star > 1 ? "s" : ""}`}
                           className="rounded-sm p-1.5"
                         >
-                          <Star className={`h-4 w-4 ${rated >= star ? "fill-tape text-ink" : "text-muted"}`} strokeWidth={1.5} />
+                          <Star className={`h-4 w-4 ${rated >= star ? "fill-red text-red" : "text-muted"}`} strokeWidth={1.5} />
                         </button>
                       ))}
                     </div>
@@ -170,7 +170,7 @@ export default function Results({ data, photoUrl }: { data: FinalAnalysis; photo
 
       <section className="grid gap-8 border-t border-line pt-8 md:grid-cols-[2fr_1fr]">
         <div>
-          <h2 className="text-lg font-semibold">What we saw</h2>
+          <h2 className="display text-2xl">What we saw</h2>
           {detected_items.length === 0 && <p className="mt-2 text-sm text-muted">No garments were recognized.</p>}
           <ul className="mt-3 grid gap-x-8 gap-y-3 sm:grid-cols-2">
             {detected_items.map((item, idx) => (
@@ -188,11 +188,11 @@ export default function Results({ data, photoUrl }: { data: FinalAnalysis; photo
         <div className="space-y-6">
           {color_palette.length > 0 && (
             <div>
-              <h2 className="text-lg font-semibold">Palette</h2>
+              <h2 className="display text-2xl">Palette</h2>
               <ul className="mt-3 space-y-2">
                 {color_palette.map((color, idx) => (
                   <li key={idx} className="flex items-center gap-3 text-sm">
-                    <span className="h-7 w-12 shrink-0 rounded-sm border border-line" style={{ backgroundColor: color.hex_code }} />
+                    <span className="h-7 w-12 shrink-0 -skew-x-[14deg] ring-1 ring-line" style={{ backgroundColor: color.hex_code }} />
                     {color.name}
                   </li>
                 ))}
@@ -201,7 +201,7 @@ export default function Results({ data, photoUrl }: { data: FinalAnalysis; photo
           )}
           {weather && (
             <div>
-              <h2 className="text-lg font-semibold">Weather in {weather.city}</h2>
+              <h2 className="display text-2xl">Weather in {weather.city}</h2>
               <p className="mt-2 flex items-center gap-2 text-sm">
                 <WeatherIcon condition={weather.condition} />
                 {Math.round(weather.temp_c)}°C, {weather.description}

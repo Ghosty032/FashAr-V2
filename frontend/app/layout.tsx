@@ -5,13 +5,13 @@ import { Toaster } from "sonner";
 import { ThemeProvider } from "@/components/theme-provider";
 import "./globals.css";
 
-// The width axis is the point: headlines are cut wide, tape numerals narrow.
+// The width axis is the point: menu words and headlines are set narrow and black.
 const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo" });
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#eef2f6" },
-    { media: "(prefers-color-scheme: dark)", color: "#111727" },
+    { media: "(prefers-color-scheme: light)", color: "#d6efff" },
+    { media: "(prefers-color-scheme: dark)", color: "#050b33" },
   ],
   width: "device-width",
   initialScale: 1,

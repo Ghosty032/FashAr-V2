@@ -20,8 +20,8 @@ export default function AppNav({ placement }: { placement: "header" | "bottom" }
     <nav
       aria-label="App"
       className={bottom
-        ? "fixed inset-x-0 bottom-0 z-10 grid grid-cols-4 border-t border-line bg-sheet pb-[env(safe-area-inset-bottom)] sm:hidden"
-        : "hidden gap-1 sm:flex"}
+        ? "fixed inset-x-0 bottom-0 z-10 grid grid-cols-4 bg-night pb-[env(safe-area-inset-bottom)] sm:hidden"
+        : "hidden gap-2 sm:flex"}
     >
       {LINKS.map(({ href, label, Icon }) => {
         const active = pathname === href || pathname.startsWith(`${href}/`);
@@ -32,8 +32,10 @@ export default function AppNav({ placement }: { placement: "header" | "bottom" }
             prefetch={bottom ? undefined : false}
             aria-current={active ? "page" : undefined}
             className={bottom
-              ? `flex flex-col items-center gap-1 py-2.5 text-xs font-semibold -outline-offset-2 ${active ? "text-ink" : "text-muted"}`
-              : `whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-colors ${active ? "bg-ink text-paper" : "text-muted hover:bg-paper hover:text-ink"}`}
+              ? `flex flex-col items-center gap-1 py-2.5 text-xs font-bold -outline-offset-2 ${active ? "text-cyan" : "text-white/75"}`
+              : `relative isolate whitespace-nowrap px-3.5 py-1.5 text-sm font-bold transition-colors before:absolute before:inset-0 before:-z-10 before:-skew-x-[16deg] before:transition-[background-color,box-shadow] ${
+                  active ? "text-night before:bg-cyan before:shadow-[5px_4px_0_var(--color-red)]" : "text-white/80 hover:text-white hover:before:bg-white/15"
+                }`}
           >
             {bottom && <Icon className="h-5 w-5" strokeWidth={active ? 2.5 : 1.75} aria-hidden="true" />}
             {label}

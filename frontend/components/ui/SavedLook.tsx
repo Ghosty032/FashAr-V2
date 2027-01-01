@@ -9,7 +9,7 @@ import { formatDate } from "@/lib/dates";
 import DeleteLook from "./DeleteLook";
 import Results from "./Results";
 
-const primary = "inline-block rounded-md bg-ink px-5 py-2.5 font-semibold text-paper transition-opacity hover:opacity-85 disabled:opacity-40";
+const primary = "btn";
 
 /** One outfit's result, straight after a scan or opened later from history. */
 export default function SavedLook({ id }: { id: string }) {
@@ -46,7 +46,7 @@ export default function SavedLook({ id }: { id: string }) {
     if (problem === "missing") {
       return (
         <div>
-          <h1 className="text-3xl font-bold font-stretch-expanded tracking-tight">This outfit isn&apos;t in your history</h1>
+          <h1 className="display text-5xl sm:text-6xl">This outfit isn&apos;t in your history</h1>
           <p className="mt-3">It may have been deleted, or it was never saved.</p>
           <Link href="/history" className={`${primary} mt-4`}>See past outfits</Link>
         </div>
@@ -73,7 +73,7 @@ export default function SavedLook({ id }: { id: string }) {
   return (
     <>
       {id === UNSAVED && (
-        <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger bg-sheet px-5 py-4">
+        <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-3 panel border-l-8 border-danger px-5 py-4">
           <p>This result wasn&apos;t saved. You&apos;ll lose it if you close or reload this page.</p>
           <button type="button" onClick={save} disabled={saving} className={primary}>{saving ? "Saving…" : "Save it"}</button>
         </div>
@@ -81,12 +81,12 @@ export default function SavedLook({ id }: { id: string }) {
 
       <div className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <p>
-          <span className="block font-semibold">{look.occasion ?? "Outfit"}</span>
-          <span className="block text-sm text-muted">{[look.persona, formatDate(look.created_at)].filter(Boolean).join(", ")}</span>
+          <span className="display block text-2xl">{look.occasion ?? "Outfit"}</span>
+          <span className="mt-1.5 block text-sm text-muted">{[look.persona, formatDate(look.created_at)].filter(Boolean).join(", ")}</span>
         </p>
         <div className="flex items-center gap-1">
           {source && (
-            <button type="button" onClick={() => reuse(source)} className="rounded-md border border-line bg-sheet px-4 py-2 font-semibold hover:border-muted">
+            <button type="button" onClick={() => reuse(source)} className="btn btn-quiet mr-2">
               Try another occasion
             </button>
           )}

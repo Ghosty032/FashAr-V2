@@ -1,6 +1,7 @@
-import Link from "next/link";
 import GapDemo from "@/components/ui/GapDemo";
+import MainMenu from "@/components/ui/MainMenu";
 import SiteHeader from "@/components/ui/SiteHeader";
+import SlashReveal from "@/components/ui/SlashReveal";
 
 const STEPS = [
   ["Show it", "Upload a mirror selfie, or describe what you're wearing, and say where you're going."],
@@ -8,49 +9,34 @@ const STEPS = [
   ["Finish it", "See the one piece that would help most, with suggestions in your size that suit today's weather."],
 ];
 
+function HowItWorks() {
+  return (
+    // Exactly one screen, so the page ends where the cut does. It only grows if the text can't fit.
+    <section className="relative mx-auto flex h-dvh min-h-min max-w-6xl flex-col gap-5 px-4 pb-11 pt-24 max-lg:[@media(max-height:620px)]:gap-3 max-lg:[@media(max-height:620px)]:pt-20 sm:px-6 lg:grid lg:grid-cols-[5fr_6fr] lg:grid-rows-[minmax(0,1fr)] lg:items-center lg:gap-16 lg:pb-14">
+      <div>
+        <h2 className="slash-in display text-4xl [--push:22vw] sm:text-6xl">One piece away</h2>
+        <dl className="mt-5 space-y-3 lg:mt-10 lg:space-y-7">
+          {STEPS.map(([title, text], i) => (
+            <div key={title} className="slash-in border-l-4 border-blue pl-4 lg:pl-5 dark:border-cyan" style={{ "--push": `${32 + i * 12}vw` } as React.CSSProperties}>
+              <dt className="display text-xl lg:text-2xl">{title}</dt>
+              <dd className="mt-1 max-w-[46ch] text-sm leading-snug text-muted max-lg:[@media(max-height:620px)]:hidden lg:mt-2 lg:text-base lg:leading-relaxed">{text}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+      <div className="slash-in flex flex-1 flex-col lg:min-h-0 [--push:14vw] lg:h-full lg:max-h-[660px]"><GapDemo /></div>
+      <footer className="absolute bottom-3 left-4 text-sm text-muted sm:left-6">© FashAr</footer>
+    </section>
+  );
+}
+
 export default function Home() {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto max-w-6xl px-4 sm:px-6">
-        <section className="grid items-center gap-10 py-8 lg:grid-cols-[6fr_7fr] lg:gap-14 lg:py-12">
-          <div>
-            <h1 className="text-[2.6rem] font-bold font-stretch-expanded leading-[1.04] tracking-tight sm:text-6xl lg:text-[3.4rem]">
-              Ditch outfit anxiety. Dress with Aura.
-            </h1>
-            <p className="mt-6 max-w-[46ch] text-lg leading-relaxed text-muted">
-              Show FashAr what you&apos;re wearing. It scores the look, tells you why, and finds the one piece
-              that&apos;s missing.
-            </p>
-            <div className="mt-8 flex flex-wrap items-center gap-x-2 gap-y-3">
-              {/* Signed-out visitors are sent to log in first, then on to the scanner. */}
-              <Link
-                href="/scan"
-                prefetch={false}
-                className="inline-block rounded-md bg-ink px-8 py-4 text-lg font-semibold text-paper transition-opacity hover:opacity-85"
-              >
-                Start analyzing
-              </Link>
-              <Link href="/explore" className="rounded-md px-5 py-4 text-lg font-semibold underline-offset-4 hover:underline">
-                Browse outfits
-              </Link>
-            </div>
-          </div>
-          <GapDemo />
-        </section>
-
-        <section aria-label="How it works" className="grid gap-8 border-t border-line py-12 md:grid-cols-3">
-          {STEPS.map(([title, text]) => (
-            <div key={title}>
-              <h2 className="text-xl font-bold font-stretch-expanded tracking-tight">{title}</h2>
-              <p className="mt-2 leading-relaxed text-muted">{text}</p>
-            </div>
-          ))}
-        </section>
+      <main>
+        <SlashReveal first={<MainMenu />} second={<HowItWorks />} />
       </main>
-      <footer className="mx-auto max-w-6xl px-4 pb-10 text-sm text-muted sm:px-6">
-        © FashAr
-      </footer>
     </>
   );
 }

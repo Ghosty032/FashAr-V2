@@ -38,7 +38,7 @@ export default function DeleteLook({ id, label, onDeleted }: { id: string; label
   return (
     <div role="group" aria-label={`Delete ${label}?`} className="flex shrink-0 gap-1 text-sm font-semibold"
       onKeyDown={(e) => e.key === "Escape" && setAsking(false)}>
-      <button type="button" onClick={remove} disabled={deleting} className="rounded-md border border-danger px-3 py-2 text-danger disabled:opacity-50">
+      <button type="button" onClick={remove} disabled={deleting} className="border-2 border-danger px-3 py-2 text-danger disabled:opacity-50">
         {deleting ? "Deleting…" : "Delete"}
       </button>
       {/* Focus starts on the harmless choice. */}
