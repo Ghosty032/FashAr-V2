@@ -67,7 +67,7 @@ test("a profile round-trips and can be saved again", async () => {
 });
 
 test("an analysis round-trips, newest first", async () => {
-  await db.saveAnalysis(alice, analysis);
+  const savedId = await db.saveAnalysis(alice, analysis);
   await db.saveAnalysis(alice, { style_score: 40 });
 
   const [newest, oldest] = await db.listAnalyses(alice);
@@ -78,11 +78,14 @@ test("an analysis round-trips, newest first", async () => {
   const { id, created_at, ...saved } = oldest;
   assert.deepEqual(saved, analysis);
   assert.match(id, /^[0-9a-f-]{36}$/);
+  assert.equal(savedId, id);
+  assert.deepEqual(await db.getAnalysis(alice, id), oldest);
   assert.ok(created_at instanceof Date);
 });
 
 test("users cannot see or delete each other's history", async () => {
   const [record] = await db.listAnalyses(alice);
+  assert.equal(await db.getAnalysis(bob, record.id), null);
   assert.deepEqual(await db.listAnalyses(bob), []);
 
   await db.deleteAnalysis(bob, record.id);

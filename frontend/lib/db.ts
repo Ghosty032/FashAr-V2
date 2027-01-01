@@ -104,12 +104,14 @@ export async function saveProfile(userId: string, email: string, profile: Profil
   );
 }
 
-export async function saveAnalysis(userId: string, analysis: Record<string, unknown>): Promise<void> {
-  await getPool().query(
+/** Returns the new record's id. */
+export async function saveAnalysis(userId: string, analysis: Record<string, unknown>): Promise<string> {
+  const { rows } = await getPool().query<{ id: string }>(
     `insert into public.wardrobe_history
        (user_id, style_score, score_breakdown, narrative_critique, gap_type, detected_items,
         color_palette, recommended_products, weather, occasion, persona)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+     returning id`,
     [
       userId,
       analysis.style_score,
@@ -124,18 +126,32 @@ export async function saveAnalysis(userId: string, analysis: Record<string, unkn
       analysis.persona || null,
     ]
   );
+  return rows[0].id;
 }
+
+const ANALYSIS_COLUMNS = `id, style_score, score_breakdown, narrative_critique, gap_type, detected_items,
+            color_palette, recommended_products, weather, occasion, persona, created_at`;
 
 export async function listAnalyses(userId: string) {
   const { rows } = await getPool().query(
-    `select id, style_score, score_breakdown, narrative_critique, gap_type, detected_items,
-            color_palette, recommended_products, weather, occasion, persona, created_at
+    `select ${ANALYSIS_COLUMNS}
        from public.wardrobe_history
       where user_id = $1
       order by created_at desc`,
     [userId]
   );
   return rows;
+}
+
+/** Null when the record does not exist or belongs to someone else. `id` must be a UUID. */
+export async function getAnalysis(userId: string, id: string) {
+  const { rows } = await getPool().query(
+    `select ${ANALYSIS_COLUMNS}
+       from public.wardrobe_history
+      where id = $1 and user_id = $2`,
+    [id, userId]
+  );
+  return rows[0] ?? null;
 }
 
 export async function deleteAnalysis(userId: string, id: string): Promise<void> {

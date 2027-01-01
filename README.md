@@ -58,8 +58,8 @@ One click of **Analyze My Outfit**, traced through every file it touches.
 ```
 Browser                    Vercel (Node)                 Render (Python)
 ────────                   ─────────────                 ───────────────
-Scanner.tsx
-  handleSubmit()  ──POST──▶ app/api/analyze/route.ts
+AppState.tsx
+  analyze()       ──POST──▶ app/api/analyze/route.ts
                               auth() ─────────────────▶ Clerk
                               profile lookup ─────────▶ Postgres
                               + X-Gateway-Secret
@@ -72,18 +72,20 @@ Scanner.tsx
                                                              ├─ critique.py ─▶ NVIDIA NIM
                                                              └─ retrieve.py ─▶ Pinecone
                                       ◀──── FinalAnalysis ────┘
-MainApp.tsx ◀── JSON ────────┘
-  └─POST /api/history ─────▶ Postgres
+AppState.tsx ◀── JSON ───────┘
+  ├─POST /api/history ─────▶ Postgres
+  └─open /history/[id]
 ```
 
 ### 1. The browser builds the request
-[`Scanner.tsx:53`](frontend/components/ui/Scanner.tsx#L53) — `handleSubmit()`
+[`Scanner.tsx`](frontend/components/ui/Scanner.tsx) is the form. It blocks submission until there
+is a photo, or a description of at least 6 words. The request itself is `analyze()` in
+[`AppState.tsx`](frontend/components/AppState.tsx), which sits above the signed-in pages so that
+leaving `/scan` does not lose a running analysis.
 
-Validates input (text mode needs ≥ 6 words), then asks for geolocation at
-[line 72](frontend/components/ui/Scanner.tsx#L72) with a 5s timeout. **Denial is not an
-error** — it just proceeds without weather. Assembles `FormData` at
-[lines 83-95](frontend/components/ui/Scanner.tsx#L83-L95): the image *or* text, occasion
-tiers, persona, and coordinates if granted.
+If "Suggest for today's weather" is ticked it asks for geolocation with a 5s timeout. **Denial is
+not an error** — it just proceeds without weather. The `FormData` carries the image *or* text,
+occasion tiers, persona, and coordinates if granted.
 
 Note what it does **not** send: gender, body type, sizes. Those are attached server-side so
 the browser cannot spoof them.
@@ -168,15 +170,16 @@ otherwise the critic's "1/100, no garments present" would reach the user as a re
 Otherwise a `FinalAnalysis` is returned.
 
 ### 10. Render and persist
-[`Scanner.tsx:98`](frontend/components/ui/Scanner.tsx#L98) receives the JSON and calls
-`onAnalysisComplete(data, { occasion, persona })` — the context is passed separately
-because the analysis response never carried it.
+`analyze()` in [`AppState.tsx`](frontend/components/AppState.tsx) receives the JSON, adds the
+occasion and persona (the analysis response never carries them), and saves it to `/api/history`.
+The returned id becomes the result's address, `/history/[id]`, so it survives a refresh. If the
+save fails the result still opens, at `/history/unsaved`, with a button to save it again. Anyone
+who has moved to another page gets a toast instead of being pulled away.
 
-[`MainApp.tsx:17`](frontend/components/ui/MainApp.tsx#L17) switches to the results view
-**immediately**, then saves to `/api/history` in the background. A failed save logs but does
-not block the user from seeing their result. `Results.tsx` renders; each star click POSTs to
-`/api/rate`, which eventually feeds `retrieval_weight` back into step 8 via the daily
-workflow.
+[`SavedLook.tsx`](frontend/components/ui/SavedLook.tsx) loads the record and `Results.tsx` renders
+it. The photo is shown only until the page is reloaded, because it is never stored. Each star
+click POSTs to `/api/rate`, which eventually feeds `retrieval_weight` back into step 8 via the
+daily workflow.
 
 ### Where it breaks, and what you'll see
 

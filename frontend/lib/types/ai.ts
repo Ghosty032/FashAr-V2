@@ -48,6 +48,14 @@ export interface FinalAnalysis {
   narrative_critique: string;
   gap_type: string;
   recommended_products: RecommendedProduct[];
-  weather?: WeatherInfo;
+  weather?: WeatherInfo | null;
+}
+
+/** An analysis as stored in history: the result plus what the person told us about it. */
+export interface Look extends FinalAnalysis {
+  id: string;
+  occasion: string | null;
+  persona: string | null;
+  created_at: string;
 }
 

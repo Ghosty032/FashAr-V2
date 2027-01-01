@@ -20,10 +20,10 @@ export async function POST(request: Request) {
     const body = await request.json();
     console.log("[History API] Saving analysis for user:", userId);
 
-    await saveAnalysis(userId, body);
+    const id = await saveAnalysis(userId, body);
 
     console.log("[History API] Saved successfully");
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ success: true, id });
   } catch (err: unknown) {
     console.error("[History API] POST error:", err);
     return NextResponse.json({ error: "Could not save this analysis." }, { status: 500 });

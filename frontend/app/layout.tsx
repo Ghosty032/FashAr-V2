@@ -53,6 +53,9 @@ export default function RootLayout({
 }>) {
   return (
     <ClerkProvider
+      signInUrl="/sign-in"
+      signUpUrl="/sign-up"
+      afterSignOutUrl="/"
       appearance={{
         layout: {
           socialButtonsVariant: 'iconButton',
@@ -83,7 +86,7 @@ export default function RootLayout({
             disableTransitionOnChange
           >
             {children}
-            <Toaster position="top-center" richColors closeButton theme="system" />
+            <Toaster position="top-center" offset={88} mobileOffset={{ top: 80 }} richColors closeButton theme="system" />
           </ThemeProvider>
         </body>
       </html>

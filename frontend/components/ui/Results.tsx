@@ -29,8 +29,12 @@ function WeatherIcon({ condition }: { condition: string }) {
   return <Icon className="h-5 w-5 shrink-0 text-muted" aria-hidden="true" />;
 }
 
-export default function Results({ data, onReset }: { data: FinalAnalysis; onReset: () => void }) {
-  const { style_score, score_breakdown, narrative_critique, gap_type, color_palette, detected_items, recommended_products, weather } = data;
+/** `photoUrl` is only there right after a scan: photos are not stored. */
+export default function Results({ data, photoUrl }: { data: FinalAnalysis; photoUrl?: string | null }) {
+  const { style_score, score_breakdown, narrative_critique, gap_type, recommended_products, weather } = data;
+  // Older history rows can have nulls here.
+  const detected_items = data.detected_items ?? [];
+  const color_palette = data.color_palette ?? [];
 
   const [ratings, setRatings] = useState<Record<string, number>>({});
   const [ratingLoading, setRatingLoading] = useState<string | null>(null);
@@ -68,7 +72,14 @@ export default function Results({ data, onReset }: { data: FinalAnalysis; onRese
 
   return (
     <div className="space-y-10">
-      <section className="grid gap-4 lg:grid-cols-[1fr_300px]">
+      <section className={`grid gap-4 ${photoUrl ? "lg:grid-cols-[240px_1fr_240px]" : "lg:grid-cols-[1fr_300px]"}`}>
+        {photoUrl && (
+          <div className="overflow-hidden rounded-xl border border-line bg-sheet lg:relative">
+            {/* A local blob: next/image has nothing to optimize here. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={photoUrl} alt="The outfit you scanned" className="h-72 w-full object-contain lg:absolute lg:inset-0 lg:h-full lg:object-cover" />
+          </div>
+        )}
         <div className="rounded-xl border border-line bg-sheet p-6 sm:p-8">
           <div className="flex flex-wrap items-baseline gap-x-4">
             <p className="text-7xl font-bold font-stretch-expanded tracking-tight tabular-nums">{style_score}</p>
@@ -81,7 +92,7 @@ export default function Results({ data, onReset }: { data: FinalAnalysis; onRese
           <p className="mt-6 max-w-[65ch] leading-relaxed">{narrative_critique}</p>
 
           <dl className="mt-6 grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4">
-            {RUBRICS.map(([key, label]) => (
+            {RUBRICS.filter(([key]) => score_breakdown?.[key] != null).map(([key, label]) => (
               <div key={key}>
                 <dt className="text-sm text-muted">{label}</dt>
                 <dd className="mt-0.5 text-lg font-semibold tabular-nums">{score_breakdown[key]}</dd>
@@ -200,11 +211,6 @@ export default function Results({ data, onReset }: { data: FinalAnalysis; onRese
           )}
         </div>
       </section>
-
-      <button type="button" onClick={onReset}
-        className="rounded-md bg-ink px-6 py-3 font-semibold text-paper transition-opacity hover:opacity-85">
-        Scan another outfit
-      </button>
     </div>
   );
 }

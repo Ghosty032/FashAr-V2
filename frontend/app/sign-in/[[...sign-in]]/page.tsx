@@ -6,7 +6,7 @@ export default function Page() {
     <>
       <SiteHeader hideLogin />
       <main className="flex flex-col items-center px-4 pb-16 pt-10">
-        <SignIn routing="path" path="/sign-in" signUpUrl="/sign-up" forceRedirectUrl="/onboarding" />
+        <SignIn routing="path" path="/sign-in" signUpUrl="/sign-up" fallbackRedirectUrl="/scan" signUpForceRedirectUrl="/onboarding" />
       </main>
     </>
   );

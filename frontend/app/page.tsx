@@ -1,9 +1,5 @@
-"use client";
-
-import { useState } from "react";
-import { SignInButton, useUser } from "@clerk/nextjs";
+import Link from "next/link";
 import GapDemo from "@/components/ui/GapDemo";
-import MainApp from "@/components/ui/MainApp";
 import SiteHeader from "@/components/ui/SiteHeader";
 
 const STEPS = [
@@ -13,35 +9,9 @@ const STEPS = [
 ];
 
 export default function Home() {
-  const { isLoaded, isSignedIn } = useUser();
-  const [isAppOpen, setIsAppOpen] = useState(false);
-
-  if (isAppOpen && isSignedIn) {
-    return (
-      <>
-        <SiteHeader onHome={() => setIsAppOpen(false)} />
-        <main className="mx-auto max-w-6xl px-4 pb-20 pt-4 sm:px-6">
-          <MainApp />
-        </main>
-      </>
-    );
-  }
-
-  const start = (
-    <button
-      type="button"
-      // While Clerk loads there is nothing to open yet, but the page itself should still show.
-      disabled={!isLoaded}
-      onClick={isSignedIn ? () => setIsAppOpen(true) : undefined}
-      className="rounded-md bg-ink px-8 py-4 text-lg font-semibold text-paper transition-opacity hover:opacity-85"
-    >
-      Start analyzing
-    </button>
-  );
-
   return (
     <>
-      <SiteHeader onHome={() => setIsAppOpen(false)} />
+      <SiteHeader />
       <main className="mx-auto max-w-6xl px-4 sm:px-6">
         <section className="grid items-center gap-10 py-8 lg:grid-cols-[6fr_7fr] lg:gap-14 lg:py-12">
           <div>
@@ -52,12 +22,18 @@ export default function Home() {
               Show FashAr what you&apos;re wearing. It scores the look, tells you why, and finds the one piece
               that&apos;s missing.
             </p>
-            <div className="mt-8">
-              {isLoaded && !isSignedIn ? (
-                <SignInButton mode="modal" signUpForceRedirectUrl="/onboarding">{start}</SignInButton>
-              ) : (
-                start
-              )}
+            <div className="mt-8 flex flex-wrap items-center gap-x-2 gap-y-3">
+              {/* Signed-out visitors are sent to log in first, then on to the scanner. */}
+              <Link
+                href="/scan"
+                prefetch={false}
+                className="inline-block rounded-md bg-ink px-8 py-4 text-lg font-semibold text-paper transition-opacity hover:opacity-85"
+              >
+                Start analyzing
+              </Link>
+              <Link href="/explore" className="rounded-md px-5 py-4 text-lg font-semibold underline-offset-4 hover:underline">
+                Browse outfits
+              </Link>
             </div>
           </div>
           <GapDemo />
@@ -73,7 +49,7 @@ export default function Home() {
         </section>
       </main>
       <footer className="mx-auto max-w-6xl px-4 pb-10 text-sm text-muted sm:px-6">
-        © {new Date().getFullYear()} FashAr
+        © FashAr
       </footer>
     </>
   );

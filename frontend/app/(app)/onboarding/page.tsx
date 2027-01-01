@@ -1,14 +1,13 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useUser } from "@clerk/nextjs";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { errorMessage } from "@/lib/errors";
 import ChoiceChips from "@/components/ui/ChoiceChips";
-import SiteHeader from "@/components/ui/SiteHeader";
 
 export default function Onboarding() {
-  const { user } = useUser();
   const router = useRouter();
 
   const [gender, setGender] = useState("unisex");
@@ -18,9 +17,9 @@ export default function Onboarding() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
+  const [hasProfile, setHasProfile] = useState(false);
 
-  // Sign-in and sign-up both redirect here, so most visits are returning users. Load any
-  // existing profile and prefill, rather than presenting an empty form they must redo.
+  // New accounts start here; everyone else comes back to change something, so prefill.
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -29,6 +28,7 @@ export default function Onboarding() {
         if (!res.ok) return;
         const { profile } = await res.json();
         if (cancelled || !profile) return;
+        setHasProfile(true);
         setGender(profile.gender_filter ?? "unisex");
         setBodyType(profile.body_type ?? []);
         setSizeRange(profile.size_range ?? []);
@@ -58,7 +58,6 @@ export default function Onboarding() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) return;
     setIsSubmitting(true);
     setError("");
 
@@ -83,7 +82,8 @@ export default function Onboarding() {
         throw new Error(msg || "Failed to save profile.");
       }
 
-      router.push("/");
+      toast.success("Style profile saved");
+      router.push("/scan");
     } catch (err: unknown) {
       console.error(err);
       setError(errorMessage(err, "Failed to save profile. Please try again."));
@@ -98,52 +98,54 @@ export default function Onboarding() {
   ].filter(Boolean).join(" and ");
 
   return (
-    <>
-      <SiteHeader />
-      <main className="mx-auto max-w-2xl px-4 pb-20 pt-6 sm:px-6">
-        <h1 className="text-3xl font-bold font-stretch-expanded tracking-tight sm:text-4xl">Your measurements, roughly</h1>
-        <p className="mt-3 max-w-[55ch] text-muted">
-          We use these to suggest pieces that come in your size and suit your build. You can change them anytime.
-        </p>
+    <div className="mx-auto max-w-2xl">
+      <h1 className="text-3xl font-bold font-stretch-expanded tracking-tight sm:text-4xl">Your measurements, roughly</h1>
+      <p className="mt-3 max-w-[55ch] text-muted">
+        We use these to suggest pieces that come in your size and suit your build. You can change them anytime.
+      </p>
 
-        <form onSubmit={handleSubmit} className="mt-10 space-y-9">
-          <ChoiceChips legend="Show me" name="gender"
-            options={[{ value: "mens", label: "Menswear" }, { value: "womens", label: "Womenswear" }, { value: "unisex", label: "Everything" }]}
-            selected={gender} onToggle={setGender} />
+      <form onSubmit={handleSubmit} className="mt-10 space-y-9">
+        <ChoiceChips legend="Show me" name="gender"
+          options={[{ value: "mens", label: "Menswear" }, { value: "womens", label: "Womenswear" }, { value: "unisex", label: "Everything" }]}
+          selected={gender} onToggle={setGender} />
 
-          <ChoiceChips multiple legend="Body type" hint="Choose all that apply." name="body-type" options={bodyTypeOptions}
-            selected={bodyType} onToggle={(v) => toggleArrayItem(v, bodyType, setBodyType)} />
+        <ChoiceChips multiple legend="Body type" hint="Choose all that apply." name="body-type" options={bodyTypeOptions}
+          selected={bodyType} onToggle={(v) => toggleArrayItem(v, bodyType, setBodyType)} />
 
-          <ChoiceChips multiple legend="Sizes you wear" hint="Choose all that apply." name="sizes" options={sizeOptions}
-            selected={sizeRange} onToggle={(v) => toggleArrayItem(v, sizeRange, setSizeRange)} />
+        <ChoiceChips multiple legend="Sizes you wear" hint="Choose all that apply." name="sizes" options={sizeOptions}
+          selected={sizeRange} onToggle={(v) => toggleArrayItem(v, sizeRange, setSizeRange)} />
 
-          <div>
-            <label htmlFor="brands" className="font-semibold">
-              Favorite brands <span className="font-normal text-muted">Optional</span>
-            </label>
-            <input
-              id="brands"
-              type="text"
-              value={brands}
-              onChange={(e) => setBrands(e.target.value)}
-              placeholder="Uniqlo, Carhartt, COS"
-              className="mt-2.5 w-full rounded-md border border-line bg-sheet px-4 py-2.5 placeholder:text-muted"
-            />
-          </div>
+        <div>
+          <label htmlFor="brands" className="font-semibold">
+            Favorite brands <span className="font-normal text-muted">Optional</span>
+          </label>
+          <input
+            id="brands"
+            type="text"
+            value={brands}
+            onChange={(e) => setBrands(e.target.value)}
+            placeholder="Uniqlo, Carhartt, COS"
+            className="mt-2.5 w-full rounded-md border border-line bg-sheet px-4 py-2.5 placeholder:text-muted"
+          />
+        </div>
 
-          <div>
-            {error && <p role="alert" className="mb-3 font-medium text-danger">{error}</p>}
-            <button
-              type="submit"
-              disabled={isLoading || isSubmitting || missing !== ""}
-              className="w-full rounded-md bg-ink px-6 py-3.5 text-lg font-semibold text-paper transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
-            >
-              {isLoading ? "Loading…" : isSubmitting ? "Saving…" : "Save profile"}
-            </button>
-            {!isLoading && missing && <p className="mt-2 text-sm text-muted">Choose {missing} to continue.</p>}
-          </div>
-        </form>
-      </main>
-    </>
+        <div>
+          {error && <p role="alert" className="mb-3 font-medium text-danger">{error}</p>}
+          <button
+            type="submit"
+            disabled={isLoading || isSubmitting || missing !== ""}
+            className="w-full rounded-md bg-ink px-6 py-3.5 text-lg font-semibold text-paper transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
+          >
+            {isLoading ? "Loading…" : isSubmitting ? "Saving…" : "Save profile"}
+          </button>
+          {!isLoading && !hasProfile && (
+            <Link href="/scan" className="ml-0 mt-3 inline-block rounded-md px-4 py-2 font-semibold text-muted hover:text-ink sm:ml-2 sm:mt-0">
+              Skip for now
+            </Link>
+          )}
+          {!isLoading && missing && <p className="mt-2 text-sm text-muted">Choose {missing} to continue.</p>}
+        </div>
+      </form>
+    </div>
   );
 }
