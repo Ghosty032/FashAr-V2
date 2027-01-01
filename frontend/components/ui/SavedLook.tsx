@@ -55,7 +55,7 @@ export default function SavedLook({ id }: { id: string }) {
     if (problem === "failed") {
       return (
         <div role="alert">
-          <p>This outfit couldn&apos;t be loaded. Check your connection, then try again.</p>
+          <p className="problem">This outfit couldn&apos;t be loaded. Check your connection, then try again.</p>
           <button type="button" className={`${primary} mt-4`} onClick={() => { setProblem(null); setAttempt((n) => n + 1); }}>Try again</button>
         </div>
       );
@@ -73,8 +73,8 @@ export default function SavedLook({ id }: { id: string }) {
   return (
     <>
       {id === UNSAVED && (
-        <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-3 panel border-l-8 border-danger px-5 py-4">
-          <p>This result wasn&apos;t saved. You&apos;ll lose it if you close or reload this page.</p>
+        <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-3 panel px-6 py-6">
+          <p className="problem">This result wasn&apos;t saved. You&apos;ll lose it if you close or reload this page.</p>
           <button type="button" onClick={save} disabled={saving} className={primary}>{saving ? "Saving…" : "Save it"}</button>
         </div>
       )}

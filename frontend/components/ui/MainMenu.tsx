@@ -4,7 +4,9 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { OUTFITS } from "@/lib/outfits";
 import Figure from "./Figure";
-import Water from "./Water";
+import Ransom from "./Ransom";
+import Shards from "./Shards";
+import Burst from "./Burst";
 
 const ITEMS = [
   { href: "/scan", label: "Scan", text: "Show FashAr your outfit. Get a score and the one piece it's missing.", outfit: "rooftop-dinner", indent: "0em" },
@@ -28,23 +30,22 @@ export default function MainMenu() {
   };
 
   return (
-    <section className="deep relative isolate flex min-h-dvh flex-col justify-center overflow-hidden pb-28 pt-24 sm:pb-32">
-      <Water />
+    <section className="relative isolate bg-red text-white [--ink:#fff] flex min-h-dvh flex-col justify-center overflow-hidden pb-28 pt-20">
+      <Shards />
 
-      {/* A black slash for the figure to stand against. */}
-      <div aria-hidden="true" className="absolute -inset-y-10 right-[4%] -z-10 w-[46%] -skew-x-[16deg] bg-night/55 sm:right-[10%] sm:w-[24%]" />
-      <div aria-hidden="true" className="slash-out absolute -right-[22%] top-[9%] -z-10 h-[96%] opacity-60 [--push:-22vw] sm:right-[2%] sm:opacity-100 lg:right-[7%]">
+      <div aria-hidden="true" className="slash-out absolute -right-[24%] top-[11%] -z-10 h-[72%] [--push:-22vw] sm:right-[2%] sm:top-[9%] sm:h-[96%] lg:right-[7%]">
+        <Burst className="animate-turn absolute left-1/2 top-1/2 -z-10 h-[118%] w-auto max-w-none -translate-x-1/2 -translate-y-1/2 text-night" />
         <div className="animate-drift h-full">
-          <Figure key={outfit.slug} outfit={outfit} className="animate-figure h-full w-auto rotate-6 drop-shadow-[18px_14px_0_rgb(3_8_38/0.55)]" />
+          <Figure key={outfit.slug} outfit={outfit} className="animate-figure h-full w-auto rotate-6" />
         </div>
       </div>
 
       <div className="mx-auto w-full max-w-6xl px-5 sm:px-6">
-        <div className="animate-enter">
+        <div className="animate-enter w-fit bg-night py-3 pl-3 pr-6 [clip-path:polygon(0_8%,100%_0,97%_90%,2%_100%)] sm:-ml-3">
           <h1 className="display text-2xl sm:text-4xl">Ditch outfit anxiety.<br />Dress with Aura.</h1>
         </div>
 
-        <nav aria-label="Main menu" onKeyDown={onKeyDown} className="mt-7 w-fit -rotate-6 sm:mt-9">
+        <nav aria-label="Main menu" onKeyDown={onKeyDown} className="mt-[3svh] w-fit -rotate-6">
           <ul>
             {ITEMS.map(({ href, label, indent }, i) => (
               <li key={href} className="slash-out" style={{ "--push": `${-26 - i * 16}vw` } as React.CSSProperties}>
@@ -58,11 +59,11 @@ export default function MainMenu() {
                     // Hovering focuses too, so the highlighted word is always the one Enter opens.
                     onMouseEnter={(e) => e.currentTarget.focus({ preventScroll: true })}
                     style={{ marginLeft: indent }}
-                    className={`pick block w-fit text-[min(18vw,13svh)] sm:text-[clamp(3.6rem,min(12.5vw,15svh),8.6rem)] font-black font-stretch-[70%] uppercase leading-[0.86] tracking-[-0.03em] outline-none transition-[color,translate] duration-200 ${
-                      i === active ? "z-10 translate-x-5 text-night sm:translate-x-9" : "text-[#9fe9ff]"
+                    className={`pick block w-fit text-[min(17vw,11svh)] leading-none outline-none transition-[translate,scale] duration-200 [--pick-under:#0b0b0b] [--pick:#fff] sm:text-[clamp(2.75rem,min(10.5vw,11.5svh),8rem)] ${
+                      i === active ? "z-10 translate-x-5 scale-105 sm:translate-x-9" : "scale-[0.86] origin-left"
                     }`}
                   >
-                    {label}
+                    <Ransom>{label}</Ransom>
                   </Link>
                 </div>
               </li>
@@ -71,7 +72,7 @@ export default function MainMenu() {
         </nav>
       </div>
 
-      <div className="absolute inset-x-0 bottom-0 bg-night/90 [clip-path:polygon(0_22%,100%_0,100%_100%,0_100%)]">
+      <div className="absolute inset-x-0 bottom-0 bg-night [clip-path:polygon(0_30%,38%_12%,61%_24%,100%_0,100%_100%,0_100%)]">
         <p className="mx-auto max-w-6xl px-5 pb-6 pt-9 text-lg font-semibold sm:px-6 sm:text-xl" aria-live="polite">{item.text}</p>
       </div>
     </section>

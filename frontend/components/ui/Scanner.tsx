@@ -6,7 +6,8 @@ import { useAppState } from "@/components/AppState";
 import { describeOutfit, OCCASIONS, OUTFITS } from "@/lib/outfits";
 import ChoiceChips from "./ChoiceChips";
 import ImageUploadZone from "./ImageUploadZone";
-import Moon from "./Moon";
+import Burst from "./Burst";
+import Ransom from "./Ransom";
 
 const STYLE_PERSONAS = ["Minimalist", "Streetwear", "Old Money", "Business Core", "Y2K", "Outdoor / Utilitarian"] as const;
 
@@ -41,7 +42,7 @@ export default function Scanner({ outfitSlug }: { outfitSlug?: string }) {
   if (analyzing) {
     return (
       <div className="panel deep flex flex-col items-center px-6 py-16 text-center">
-        <Moon className="h-40 w-40" />
+        <Burst className="animate-jitter h-44 w-44 text-white" />
         <div role="status" className="mt-10">
           <h1 className="display text-4xl sm:text-5xl">Looking for the missing piece</h1>
           <p className="mx-auto mt-4 max-w-[48ch]">
@@ -75,7 +76,7 @@ export default function Scanner({ outfitSlug }: { outfitSlug?: string }) {
               type="button"
               aria-pressed={draft.mode === value}
               onClick={() => updateDraft({ mode: value })}
-              className={`border-b-4 pb-1 font-bold transition-colors ${draft.mode === value ? "border-blue dark:border-cyan" : "border-transparent text-muted hover:text-ink"}`}
+              className={`border-b-4 pb-1 font-bold transition-colors ${draft.mode === value ? "border-red" : "border-transparent text-muted hover:text-ink"}`}
             >
               {label}
             </button>
@@ -103,7 +104,7 @@ export default function Scanner({ outfitSlug }: { outfitSlug?: string }) {
       </div>
 
       <div className="space-y-7">
-        <h1 className="display text-5xl sm:text-6xl">Where are you wearing it?</h1>
+        <h1 className="text-4xl leading-none sm:text-5xl"><Ransom>Where are you wearing it?</Ransom></h1>
 
         <ChoiceChips legend="Occasion" name="occasion" options={OCCASIONS} selected={draft.occasion} onToggle={(occasion) => updateDraft({ occasion })} />
 
@@ -128,7 +129,7 @@ export default function Scanner({ outfitSlug }: { outfitSlug?: string }) {
             type="checkbox"
             checked={draft.useWeather}
             onChange={(e) => updateDraft({ useWeather: e.target.checked })}
-            className="mt-1 h-4 w-4 shrink-0 accent-blue"
+            className="mt-1 h-4 w-4 shrink-0 accent-red"
           />
           <span>
             <span className="font-semibold">Suggest for today&apos;s weather</span>
@@ -143,7 +144,7 @@ export default function Scanner({ outfitSlug }: { outfitSlug?: string }) {
               <Link href="/onboarding" className="font-semibold underline underline-offset-4">Add your sizes</Link>
             </p>
           )}
-          {error && <p role="alert" className="mb-3 font-medium text-danger">{error}</p>}
+          {error && <p role="alert" className="problem mb-4 font-semibold text-danger">{error}</p>}
           <button
             type="submit"
             disabled={blocker !== ""}

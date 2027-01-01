@@ -8,6 +8,7 @@ import { formatDate } from "@/lib/dates";
 import { gapLabel } from "@/lib/gaps";
 import type { Look } from "@/lib/types/ai";
 import DeleteLook from "./DeleteLook";
+import Ransom from "./Ransom";
 
 const button = "btn mt-5";
 
@@ -38,13 +39,13 @@ export default function History() {
 
   return (
     <div className="max-w-3xl">
-      <h1 className="display text-5xl sm:text-6xl">Past outfits</h1>
+      <h1 className="text-5xl leading-none sm:text-6xl"><Ransom>Past outfits</Ransom></h1>
 
       {!records && !failed && <p role="status" className="mt-6 text-muted">Loading your outfits…</p>}
 
       {failed && (
         <div role="alert" className="mt-6">
-          <p>Your outfits couldn&apos;t be loaded. Check your connection, then try again.</p>
+          <p className="problem">Your outfits couldn&apos;t be loaded. Check your connection, then try again.</p>
           <button type="button" onClick={() => { setFailed(false); setAttempt((n) => n + 1); }} className={button}>Try again</button>
         </div>
       )}
@@ -59,7 +60,7 @@ export default function History() {
       {!!records?.length && (
         <ul className="mt-6 space-y-3">
           {records.map((record) => (
-            <li key={record.id} className="panel flex items-center gap-1 pr-3 transition-transform duration-200 [--cut:14px] hover:translate-x-2">
+            <li key={record.id} className="panel flex items-center gap-1 pr-3 transition-transform duration-200 hover:translate-x-2">
               <Link href={`/history/${record.id}`} className="flex min-w-0 flex-1 items-center gap-4 p-4 sm:gap-6">
                 <span className="w-14 shrink-0 display text-4xl tabular-nums">{record.style_score}</span>
                 <span className="min-w-0 flex-1">
@@ -68,7 +69,7 @@ export default function History() {
                     {record.style_score >= 90 ? "Nothing missing" : `Missing: ${gapLabel(record.gap_type).toLowerCase()}`}, {formatDate(record.created_at)}
                   </span>
                 </span>
-                <span className="hidden shrink-0 -skew-x-[14deg] overflow-hidden ring-1 ring-line sm:flex" aria-hidden="true">
+                <span className="hidden shrink-0 -rotate-3 overflow-hidden ring-2 ring-line sm:flex" aria-hidden="true">
                   {record.color_palette?.slice(0, 4).map((c, idx) => (
                     <span key={idx} className="h-7 w-6" style={{ backgroundColor: c.hex_code }} />
                   ))}

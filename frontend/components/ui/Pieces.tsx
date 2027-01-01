@@ -95,6 +95,15 @@ const PIECES: Record<PieceName, { box: [number, number]; outline: string[]; seam
   },
 };
 
+/** The white border left by cutting a piece out of a magazine. Draw it underneath. */
+export function PieceEdge({ name, width = 13 }: { name: PieceName; width?: number }) {
+  return (
+    <g fill="#fff" stroke="#fff" strokeWidth={width} strokeLinejoin="round">
+      {PIECES[name].outline.map((d) => <path key={d} d={d} />)}
+    </g>
+  );
+}
+
 /** The bare shape, for composing inside a larger SVG. */
 export function PieceShape({ name, missing = false, fill, sewing = false }: {
   name: PieceName;
@@ -112,7 +121,7 @@ export function PieceShape({ name, missing = false, fill, sewing = false }: {
           className={`transition-[fill,stroke] duration-300 ${sewing ? "animate-sew" : ""}`}
           fill={missing ? "var(--sheet)" : fill ?? piece.fill}
           stroke={missing ? "var(--stitch)" : "var(--seam)"}
-          strokeWidth={missing ? 3 : 1.5}
+          strokeWidth={missing ? 4 : 1.5}
           strokeDasharray={missing ? "7 5" : undefined}
         />
       ))}
@@ -122,7 +131,7 @@ export function PieceShape({ name, missing = false, fill, sewing = false }: {
         stroke={missing ? "var(--stitch)" : "var(--seam)"}
         strokeWidth={1.5}
         strokeDasharray={missing ? "4 4" : undefined}
-        opacity={missing ? 0.55 : 1}
+        opacity={missing ? 0.7 : 1}
         className="transition-[stroke,opacity] duration-300"
       />
     </g>
@@ -139,7 +148,8 @@ export default function Piece({ name, missing, fill, sewing, className }: {
 }) {
   const [w, h] = PIECES[name].box;
   return (
-    <svg viewBox={`-2 -2 ${w + 4} ${h + 4}`} className={className} aria-hidden="true">
+    <svg viewBox={`-8 -8 ${w + 16} ${h + 16}`} className={className} aria-hidden="true">
+      {!missing && <PieceEdge name={name} />}
       <PieceShape name={name} missing={missing} fill={fill} sewing={sewing} />
     </svg>
   );

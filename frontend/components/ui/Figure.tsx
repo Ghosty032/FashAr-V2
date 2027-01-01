@@ -1,6 +1,6 @@
 import { useId } from "react";
 import type { Outfit } from "@/lib/outfits";
-import { PieceShape, type PieceName } from "./Pieces";
+import { PieceEdge, PieceShape, type PieceName } from "./Pieces";
 
 type Spot = [x: number, y: number, scale: number];
 
@@ -21,13 +21,18 @@ export default function Figure({ outfit, className }: { outfit: Outfit; classNam
   const torso = useId();
 
   return (
-    <svg viewBox="0 0 340 520" className={className} aria-hidden="true">
+    <svg viewBox="-10 -12 350 542" className={className} aria-hidden="true">
       {/* Under a jacket only the shirt front shows, whatever its sleeves are like. */}
       <clipPath id={torso}><rect x="50" y="-4" width="100" height="204" /></clipPath>
       {/* A ghost of legs, so shoes under shorts or a skirt don't float. */}
       {outfit.bottom?.shape !== "trousers" && (
         <path d="M88 285H131L124 425H92ZM169 285H212L210 425H178Z" fill="#fff" opacity="0.2" />
       )}
+      {/* All the edges first, so the outfit is cut out as one shape. */}
+      {order.filter((piece) => !(outfit.layer && piece === outfit.top)).map((piece) => {
+        const [x, y, scale] = WORN[piece.shape];
+        return <g key={piece.label} transform={`translate(${x} ${y}) scale(${scale})`}><PieceEdge name={piece.shape} width={17 / scale} /></g>;
+      })}
       {order.map((piece) => {
         const [x, y, scale] = WORN[piece.shape];
         return (

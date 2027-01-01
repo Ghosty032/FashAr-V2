@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { GAP_COPY, isGap, swatch } from "@/lib/gaps";
 import Piece from "./Pieces";
 import ScoreBar from "./ScoreBar";
+import Burst from "./Burst";
 
 const RUBRICS = [
   ["color_cohesion", "Color"],
@@ -82,7 +83,8 @@ export default function Results({ data, photoUrl }: { data: FinalAnalysis; photo
         )}
         <div className="panel deep p-6 sm:p-8">
           <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
-            <p className="animate-slam text-[7.5rem] font-black font-stretch-[70%] leading-[0.78] tracking-tighter tabular-nums [text-shadow:6px_5px_0_var(--color-red)] sm:text-[9.5rem]">
+            <p className="animate-slam relative isolate px-6 py-5 text-[7.5rem] font-black font-stretch-[70%] leading-[0.78] tracking-tighter tabular-nums sm:text-[9.5rem]">
+              <Burst className="absolute -inset-[16%] -z-10 h-[132%] w-[132%] text-night" />
               {style_score}
             </p>
             <h1 className="display pb-1 text-3xl sm:text-4xl">{verdict(style_score)}</h1>
@@ -94,7 +96,7 @@ export default function Results({ data, photoUrl }: { data: FinalAnalysis; photo
           <dl className="mt-7 grid grid-cols-2 gap-x-8 gap-y-5 sm:grid-cols-4">
             {RUBRICS.filter(([key]) => score_breakdown?.[key] != null).map(([key, label]) => (
               <div key={key}>
-                <dt className="text-sm font-semibold text-[#c8f2ff]">{label}</dt>
+                <dt className="text-sm font-semibold text-white">{label}</dt>
                 <dd>
                   <span className="display block text-3xl tabular-nums">{score_breakdown[key]}</span>
                   <div className="mt-2"><ScoreBar value={score_breakdown[key]} label={label} /></div>
@@ -111,7 +113,7 @@ export default function Results({ data, photoUrl }: { data: FinalAnalysis; photo
             </div>
           )}
           <div className={`p-5 ${gap ? "" : "my-auto"}`}>
-            <h2 className={`display text-2xl ${gap ? "text-stitch" : ""}`}>
+            <h2 className={`display text-2xl ${gap ? "w-fit bg-stitch px-2 py-1 text-night" : ""}`}>
               {gap ? `Missing: ${GAP_COPY[gap].label.toLowerCase()}` : "Nothing missing"}
             </h2>
             <p className="mt-2 text-muted">
@@ -192,7 +194,7 @@ export default function Results({ data, photoUrl }: { data: FinalAnalysis; photo
               <ul className="mt-3 space-y-2">
                 {color_palette.map((color, idx) => (
                   <li key={idx} className="flex items-center gap-3 text-sm">
-                    <span className="h-7 w-12 shrink-0 -skew-x-[14deg] ring-1 ring-line" style={{ backgroundColor: color.hex_code }} />
+                    <span className="h-7 w-12 shrink-0 -rotate-3 ring-2 ring-line" style={{ backgroundColor: color.hex_code }} />
                     {color.name}
                   </li>
                 ))}

@@ -4,7 +4,9 @@ import { useState } from "react";
 import Link from "next/link";
 import { OCCASIONS, OUTFITS, outfitPieces } from "@/lib/outfits";
 import ChoiceChips from "./ChoiceChips";
+import Burst from "./Burst";
 import Figure from "./Figure";
+import Ransom from "./Ransom";
 
 const ALL = "All";
 const inOccasion = (occasion: string) => OUTFITS.filter((o) => occasion === ALL || o.occasion === occasion);
@@ -18,7 +20,7 @@ export default function Explore() {
 
   return (
     <>
-      <h1 className="display text-5xl sm:text-7xl">Pick a look</h1>
+      <h1 className="text-5xl leading-none sm:text-7xl"><Ransom>Pick a look</Ransom></h1>
       <p className="mt-4 max-w-[58ch] text-muted">
         Complete outfits with nothing missing. Swap in what you own, and see how your version scores.
       </p>
@@ -37,7 +39,7 @@ export default function Explore() {
                 data-active={o.slug === outfit.slug}
                 onClick={() => setSlug(o.slug)}
                 className={`pick whitespace-nowrap py-1 text-left text-2xl font-black font-stretch-[72%] uppercase leading-none tracking-tight transition-[color,translate] duration-200 lg:text-[2.05rem] ${
-                  o.slug === outfit.slug ? "z-10 text-night lg:translate-x-3" : "text-muted hover:text-ink"
+                  o.slug === outfit.slug ? "z-10 text-white lg:translate-x-3" : "text-muted hover:text-ink"
                 }`}
               >
                 {o.name}
@@ -47,7 +49,8 @@ export default function Explore() {
         </ul>
 
         <div className="panel deep relative flex h-[440px] items-end justify-center overflow-hidden lg:h-[600px]">
-          <div aria-hidden="true" className="absolute -inset-y-6 left-1/3 w-2/5 -skew-x-[16deg] bg-cyan/35" />
+          <div aria-hidden="true" className="halftone absolute inset-0 text-night/40 [mask-image:linear-gradient(20deg,#000,transparent_60%)]" />
+          <Burst className="animate-turn absolute -inset-x-[12%] top-1/2 h-auto -translate-y-1/2 text-night" />
           <Figure key={outfit.slug} outfit={outfit} className="animate-figure relative h-[94%] w-auto pb-4 pl-4" />
         </div>
 
@@ -58,7 +61,7 @@ export default function Explore() {
           <ul className="mt-6 space-y-2.5">
             {outfitPieces(outfit).map((piece) => (
               <li key={piece.label} className="flex items-center gap-3">
-                <span className="h-5 w-7 shrink-0 -skew-x-[14deg] ring-1 ring-line" style={{ backgroundColor: piece.color }} aria-hidden="true" />
+                <span className="h-5 w-7 shrink-0 -rotate-6 ring-2 ring-line" style={{ backgroundColor: piece.color }} aria-hidden="true" />
                 {piece.label}
               </li>
             ))}

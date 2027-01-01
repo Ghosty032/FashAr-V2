@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { errorMessage } from "@/lib/errors";
 import ChoiceChips from "@/components/ui/ChoiceChips";
+import Ransom from "@/components/ui/Ransom";
 
 export default function Onboarding() {
   const router = useRouter();
@@ -99,7 +100,7 @@ export default function Onboarding() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <h1 className="display text-5xl sm:text-6xl">Your measurements, roughly</h1>
+      <h1 className="text-5xl leading-none sm:text-6xl"><Ransom>Your size, roughly</Ransom></h1>
       <p className="mt-3 max-w-[55ch] text-muted">
         We use these to suggest pieces that come in your size and suit your build. You can change them anytime.
       </p>
@@ -130,7 +131,7 @@ export default function Onboarding() {
         </div>
 
         <div>
-          {error && <p role="alert" className="mb-3 font-medium text-danger">{error}</p>}
+          {error && <p role="alert" className="problem mb-4 font-semibold text-danger">{error}</p>}
           <button
             type="submit"
             disabled={isLoading || isSubmitting || missing !== ""}

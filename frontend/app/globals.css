@@ -4,39 +4,38 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * A game menu at midnight: blue water, white slashes, black type, one red accent.
+ * A ransom note: hard red, black and white, cut out with bad scissors.
  *
- *   paper   the page                 cyan    the selected thing
- *   sheet   panels and inputs        stitch  the missing piece, and the red edge of a selection
- *   ink     text                     blue    full-strength scenes, always under white text
+ *   paper   the page                 red     scenes, selections and buttons, always under white
+ *   sheet   panels and inputs        night   near-black scraps, the same in both themes
+ *   ink     text                     stitch  yellow, kept for the missing piece and nothing else
  */
 :root {
-  --paper: #d6efff;
-  --slash: #c3e7fe;
+  --paper: #f2f2f2;
+  --slash: #e3e3e3;
   --sheet: #ffffff;
-  --ink: #050f45;
-  --muted: #3b4f85;
-  --line: #8fc6ec;
-  --stitch: #d0103f;
-  --danger: #b3132e;
+  --ink: #0b0b0b;
+  --muted: #545454;
+  --line: #0b0b0b;
+  --stitch: #ffe600;
+  --danger: #b00010;
   --cloth-navy: #2c3a63;
   --cloth-grey: #a9b6ca;
   --cloth-slate: #66738f;
   --cloth-brown: #8a5a3c;
   --cloth-tan: #c99e74;
   --cloth-gold: #ffcb2e;
-  --seam: rgb(5 15 69 / 0.55);
+  --seam: rgb(11 11 11 / 0.6);
 }
 
 .dark {
-  --paper: #050b33;
-  --slash: #081249;
-  --sheet: #0c1a5c;
-  --ink: #f0faff;
-  --muted: #a5c0ef;
-  --line: #2f51b8;
-  --stitch: #ff5c7c;
-  --danger: #ff9aa5;
+  --paper: #0f0f0f;
+  --slash: #1b1b1b;
+  --sheet: #242424;
+  --ink: #ffffff;
+  --muted: #bcbcbc;
+  --line: #ffffff;
+  --danger: #ff8f8f;
 }
 
 @theme inline {
@@ -47,10 +46,8 @@
   --color-line: var(--line);
   --color-stitch: var(--stitch);
   --color-danger: var(--danger);
-  --color-blue: #0a3be0;
-  --color-cyan: #38dcff;
-  --color-night: #030826;
-  --color-red: #f0143f;
+  --color-red: #d90614;
+  --color-night: #0b0b0b;
   --font-sans: var(--font-archivo), system-ui, sans-serif;
   --ease-snap: cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -59,11 +56,10 @@
   body,
   .page-backdrop {
     background-color: var(--paper);
-    /* Two wide slashes behind every page. */
-    background-image: linear-gradient(
-      112deg,
-      transparent 0 18%, var(--slash) 18% 38%, transparent 38% 71%, var(--slash) 71% 78%, transparent 78%
-    );
+    /* Shards behind every page, at angles that don't agree with each other. */
+    background-image:
+      linear-gradient(112deg, transparent 0 20%, var(--slash) 20% 37%, transparent 37%),
+      linear-gradient(74deg, transparent 0 78%, var(--slash) 78% 90%, transparent 90%);
     background-attachment: fixed;
     color: var(--ink);
   }
@@ -75,12 +71,12 @@
 
   :focus-visible {
     outline: 3px solid var(--ink);
-    outline-offset: 3px;
+    outline-offset: 4px;
   }
 
   ::selection {
-    background: #38dcff;
-    color: #030826;
+    background: #d90614;
+    color: #ffffff;
   }
 }
 
@@ -97,18 +93,23 @@
     transform-origin: left bottom;
   }
 
-  /* A panel with two corners cut off. The clip also cuts outlines, so focus rings move inside. */
+  /* A torn sheet. The clip also cuts outlines, so focus rings move inside. */
   .panel {
-    --cut: 22px;
     background-color: var(--sheet);
-    clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut)));
+    clip-path: polygon(
+      0 12px, 31% 3px, 66% 10px, 100% 0, calc(100% - 7px) 47%, 100% calc(100% - 11px),
+      64% calc(100% - 2px), 29% calc(100% - 12px), 5px 100%, 9px 54%
+    );
   }
 
   .panel :focus-visible {
     outline-offset: -3px;
   }
 
-  /* Slanted controls. The slant is on a layer behind, so the label and focus ring stay straight. */
+  /*
+   * Scraps of paper. ::before is the scrap and ::after is the one showing underneath, so the label
+   * and its focus ring stay whole.
+   */
   .btn,
   .chip {
     position: relative;
@@ -118,8 +119,28 @@
     text-align: center;
   }
 
+  .btn::before,
+  .btn::after,
+  .chip::before,
+  .chip::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transition: transform 0.18s var(--ease-snap), background-color 0.12s;
+  }
+
+  .btn::before,
+  .chip::before {
+    z-index: -1;
+  }
+
+  .btn::after,
+  .chip::after {
+    z-index: -2;
+  }
+
   .btn {
-    padding: 0.7rem 1.6rem;
+    padding: 0.75rem 1.7rem;
     color: #ffffff;
     font-weight: 900;
     font-stretch: 80%;
@@ -128,32 +149,28 @@
     text-transform: uppercase;
   }
 
-  .btn::before,
-  .chip::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    transform: skewX(-14deg);
-    transition: background-color 0.15s, box-shadow 0.2s var(--ease-snap);
-  }
-
   .btn::before {
-    background: #0a3be0;
+    background: #d90614;
+    clip-path: polygon(2% 14%, 99% 0, 100% 82%, 62% 91%, 0 100%);
   }
 
-  .btn:hover:not(:disabled) {
-    color: #030826;
+  .btn::after {
+    inset: -4px -6px -7px -4px;
+    background: var(--ink);
+    clip-path: polygon(0 4%, 97% 10%, 100% 100%, 40% 88%, 3% 96%);
   }
 
   .btn:hover:not(:disabled)::before {
-    background: #38dcff;
-    box-shadow: 7px 6px 0 #f0143f;
+    transform: rotate(-1.5deg) scale(1.03);
+  }
+
+  .btn:hover:not(:disabled)::after {
+    transform: rotate(1.5deg) scale(1.05, 1.14);
   }
 
   .btn:disabled {
     cursor: not-allowed;
-    opacity: 0.45;
+    opacity: 0.5;
   }
 
   .btn-quiet {
@@ -162,45 +179,55 @@
 
   .btn-quiet::before {
     background: var(--sheet);
-    box-shadow: inset 0 0 0 2px var(--line);
   }
 
   .chip {
-    padding: 0.5rem 1.1rem;
+    padding: 0.5rem 1.05rem;
     font-size: 0.875rem;
-    font-weight: 700;
+    font-weight: 800;
   }
 
   .chip::before {
     background: var(--sheet);
-    box-shadow: inset 0 0 0 1.5px var(--line);
+    clip-path: polygon(1% 8%, 100% 0, 98% 94%, 2% 100%);
   }
 
-  .chip:hover::before {
-    box-shadow: inset 0 0 0 2px var(--ink);
+  .chip::after {
+    inset: -2px;
+    background: var(--line);
+    clip-path: polygon(0 6%, 100% 0, 99% 95%, 1% 100%);
+  }
+
+  .chip:hover::after {
+    transform: scale(1.04, 1.12);
   }
 
   .chip:has(:checked),
   .chip[aria-pressed="true"] {
-    color: #030826;
+    color: #ffffff;
   }
 
   .chip:has(:checked)::before,
   .chip[aria-pressed="true"]::before {
-    background: #38dcff;
-    box-shadow: 5px 4px 0 #f0143f;
+    background: #d90614;
+    transform: rotate(-2deg) scale(1.05);
+  }
+
+  .chip:has(:checked)::after,
+  .chip[aria-pressed="true"]::after {
+    transform: rotate(2.5deg) scale(1.09, 1.22);
   }
 
   .chip:has(:focus-visible) {
     outline: 3px solid var(--ink);
-    outline-offset: 4px;
+    outline-offset: 6px;
   }
 
-  /* The highlight behind a selected menu word: a white slash with a red one under it. */
+  /* The scrap slammed down behind a selected word. */
   .pick {
-    word-spacing: 0.14em;
     position: relative;
     isolation: isolate;
+    word-spacing: 0.14em;
   }
 
   .pick::before,
@@ -213,18 +240,18 @@
   }
 
   .pick::before {
-    inset: 0.02em -0.35em -0.02em -0.22em;
-    background: #ffffff;
-    clip-path: polygon(3% 10%, 100% 0, 95% 94%, 0 100%);
-    transition: transform 0.22s var(--ease-snap);
+    inset: -0.02em -0.4em -0.06em -0.3em;
+    background: var(--pick, #d90614);
+    clip-path: polygon(2% 16%, 46% 4%, 100% 0, 96% 88%, 51% 100%, 0 92%);
+    transition: transform 0.18s var(--ease-snap);
   }
 
   .pick::after {
-    inset: 0.12em -0.5em -0.12em -0.1em;
+    inset: -0.08em -0.62em -0.16em -0.42em;
     z-index: -2;
-    background: #f0143f;
-    clip-path: polygon(2% 0, 97% 12%, 100% 86%, 0 100%);
-    transition: transform 0.3s var(--ease-snap) 0.04s;
+    background: var(--pick-under, var(--ink));
+    clip-path: polygon(0 0, 55% 9%, 97% 2%, 100% 100%, 44% 90%, 3% 98%);
+    transition: transform 0.26s var(--ease-snap) 0.03s;
   }
 
   .pick[data-active="true"]::before,
@@ -232,30 +259,64 @@
     transform: scaleX(1);
   }
 
-  /*
-   * The lit tray garments are laid on. It is the same pale blue in both themes, because a navy
-   * blazer disappears on a navy panel, so it carries its own light palette.
-   */
-  .tray {
-    --sheet: #eefaff;
-    --ink: #050f45;
-    --muted: #2f427a;
-    --line: #6db9ea;
-    --stitch: #d0103f;
-    color: var(--ink);
-    background: linear-gradient(112deg, #a9e3ff 0 46%, #8ad7ff 46% 58%, #c4edff 58%);
+  /* One letter of a cut-out word. See Ransom.tsx. */
+  .scrap {
+    display: inline-block;
+    padding: 0.03em 0.09em 0.01em;
+    margin-inline: -0.012em;
+    line-height: 0.92;
+    transition: transform 0.2s var(--ease-snap);
   }
 
-  /* Still water, for panels that carry white text. */
-  .deep {
+  /* The red table garments are laid on, with its own palette so it reads the same in both themes. */
+  .tray {
+    --sheet: #0b0b0b;
+    --ink: #ffffff;
+    --muted: #ffffff;
+    --line: #ffffff;
     color: #ffffff;
     background:
-      linear-gradient(112deg, transparent 0 58%, rgb(56 220 255 / 0.16) 58% 70%, transparent 70%),
-      linear-gradient(160deg, #0a3be0, #0628a8 70%);
+      radial-gradient(circle, rgb(11 11 11 / 0.3) 2px, transparent 2.5px) 0 0 / 13px 13px,
+      #d90614;
+  }
+
+  .tray .btn:not(.btn-quiet)::before {
+    background: #0b0b0b;
+  }
+
+  /* A red scene with black torn through it, for panels that carry white text. */
+  .deep {
+    --ink: #ffffff;
+    color: #ffffff;
+    background:
+      linear-gradient(66deg, rgb(11 11 11 / 0.92) 0 11%, transparent 11.2%),
+      linear-gradient(248deg, rgb(11 11 11 / 0.92) 0 16%, transparent 16.2%),
+      #d90614;
+  }
+
+  .deep .btn-quiet::before {
+    background: #0b0b0b;
   }
 
   .deep :focus-visible {
     outline-color: #ffffff;
+  }
+
+  /* Printed dots that fade out. Lay it over a scene. */
+  .halftone {
+    background: radial-gradient(circle, currentColor 32%, transparent 36%) 0 0 / 15px 15px;
+  }
+
+  /* Errors can't rely on red here, so they carry a sign. */
+  .problem::before {
+    content: "!";
+    display: inline-block;
+    margin-right: 0.6em;
+    padding: 0.05em 0.55em;
+    background: var(--ink);
+    color: var(--paper);
+    font-weight: 900;
+    transform: rotate(-6deg);
   }
 }
 
@@ -350,9 +411,8 @@
   to { opacity: 1; transform: scale(1) skewX(-8deg); }
 }
 
-@keyframes eclipse {
-  0% { transform: translateX(0); }
-  100% { transform: translateX(-210%); }
+@keyframes turn {
+  to { transform: rotate(360deg); }
 }
 
 @keyframes sew {
@@ -365,7 +425,8 @@
 .animate-drift { animation: drift 7s ease-in-out infinite; }
 .animate-fill { animation: fill-x 0.9s var(--ease-snap) both; transform-origin: left; }
 .animate-slam { animation: slam 0.4s var(--ease-snap) both; transform-origin: left bottom; }
-.animate-eclipse { animation: eclipse 4.5s linear infinite; }
+.animate-turn { animation: turn 60s linear infinite; }
+.animate-jitter { animation: turn 1.6s steps(8) infinite; }
 .animate-sew { animation: sew 1.2s linear infinite; }
 
 @media (prefers-reduced-motion: reduce) {

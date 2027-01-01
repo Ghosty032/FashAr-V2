@@ -60,9 +60,9 @@ export default function SlashReveal({ first, second }: { first: React.ReactNode;
       {/* Both scenes count as on screen, so the browser won't scroll to a focused link that is covered. */}
       <div className="slash-first" onFocus={() => progress() > 0.6 && goTo(0)}>
         {first}
-        <div aria-hidden="true" className="slash-bar bg-red [--from:15vw] [--to:27vw]" />
+        <div aria-hidden="true" className="slash-bar bg-night [--from:15vw] [--to:27vw]" />
         <div aria-hidden="true" className="slash-bar bg-white [--from:10vw] [--to:15.5vw]" />
-        <div aria-hidden="true" className="slash-bar bg-cyan [--from:-1vw] [--to:10.5vw]" />
+        <div aria-hidden="true" className="slash-bar bg-red [--from:-1vw] [--to:10.5vw]" />
       </div>
       <div className="slash-second page-backdrop" onFocus={() => progress() < 1 && goTo(1)}>{second}</div>
       <div ref={track} aria-hidden="true" className="slash-track" />
