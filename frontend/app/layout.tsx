@@ -1,27 +1,30 @@
 import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Archivo } from "next/font/google";
 import { Toaster } from "sonner";
 import { ThemeProvider } from "@/components/theme-provider";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"] });
+// The width axis is the point: headlines are cut wide, tape numerals narrow.
+const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo" });
 
 export const viewport: Viewport = {
-  themeColor: "#ffffff",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#eef2f6" },
+    { media: "(prefers-color-scheme: dark)", color: "#111727" },
+  ],
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
 };
 
 export const metadata: Metadata = {
   title: "FashAr | AI-Powered Personal Stylist",
-  description: "Ditch outfit anxiety. Get immediate, objective feedback on your outfit and discover the exact missing piece to complete your look running on a 122B parameter vision model.",
+  description: "Ditch outfit anxiety. Get immediate, objective feedback on your outfit and discover the exact missing piece to complete your look.",
   keywords: ["AI Stylist", "Fashion AI", "Outfit Checker", "Personal Styling", "Generative AI Fashion"],
   authors: [{ name: "FashAr Team" }],
   openGraph: {
     title: "FashAr | AI-Powered Personal Stylist",
-    description: "Upload a mirror selfie. Our 100B+ parameter vision model analyzes silhouette, palette, and proportions in seconds.",
+    description: "Upload a mirror selfie. FashAr reads each garment, scores the outfit and finds the missing piece.",
     url: "https://fashar.app",
     siteName: "FashAr",
     images: [
@@ -55,15 +58,24 @@ export default function RootLayout({
           socialButtonsVariant: 'iconButton',
         },
         elements: {
-          formButtonPrimary: "dark:!bg-white dark:!text-black dark:hover:!bg-gray-200 transition-colors",
+          userButtonAvatarBox: "h-9 w-9",
         },
         variables: {
-          colorPrimary: '#000000',
+          colorPrimary: "var(--ink)",
+          colorPrimaryForeground: "var(--paper)",
+          colorBackground: "var(--sheet)",
+          colorForeground: "var(--ink)",
+          colorMutedForeground: "var(--muted)",
+          colorInput: "var(--sheet)",
+          colorInputForeground: "var(--ink)",
+          colorNeutral: "var(--ink)",
+          fontFamily: "var(--font-archivo)",
+          borderRadius: "6px",
         }
       }}
     >
-      <html lang="en" suppressHydrationWarning>
-        <body className={`${inter.className} min-h-screen bg-gray-50 dark:bg-black text-gray-900 dark:text-gray-100 transition-colors duration-300`}>
+      <html lang="en" className={archivo.variable} suppressHydrationWarning>
+        <body className="min-h-screen font-sans antialiased">
           <ThemeProvider
             attribute="class"
             defaultTheme="system"

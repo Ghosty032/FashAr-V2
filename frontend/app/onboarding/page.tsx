@@ -4,6 +4,8 @@ import { useState, useEffect } from "react";
 import { useUser } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import { errorMessage } from "@/lib/errors";
+import ChoiceChips from "@/components/ui/ChoiceChips";
+import SiteHeader from "@/components/ui/SiteHeader";
 
 export default function Onboarding() {
   const { user } = useUser();
@@ -40,7 +42,10 @@ export default function Onboarding() {
     return () => { cancelled = true; };
   }, []);
 
-  const bodyTypeOptions = ["slim", "regular", "athletic", "plus", "petite", "tall"];
+  const bodyTypeOptions = ["slim", "regular", "athletic", "plus", "petite", "tall"].map((value) => ({
+    value,
+    label: value[0].toUpperCase() + value.slice(1),
+  }));
   const sizeOptions = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "3XL"];
 
   const toggleArrayItem = (item: string, currentArray: string[], setFunction: (val: string[]) => void) => {
@@ -87,109 +92,58 @@ export default function Onboarding() {
     }
   };
 
+  const missing = [
+    bodyType.length === 0 && "a body type",
+    sizeRange.length === 0 && "a size",
+  ].filter(Boolean).join(" and ");
+
   return (
-    <div className="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-xl mx-auto bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
-        <div className="text-center mb-10">
-          <h2 className="text-3xl font-bold tracking-tight text-gray-900">Build Your Style Profile</h2>
-          <p className="mt-2 text-sm text-gray-500">
-            Tell us about your sizing to ensure accurate product recommendations.
-          </p>
-        </div>
+    <>
+      <SiteHeader />
+      <main className="mx-auto max-w-2xl px-4 pb-20 pt-6 sm:px-6">
+        <h1 className="text-3xl font-bold font-stretch-expanded tracking-tight sm:text-4xl">Your measurements, roughly</h1>
+        <p className="mt-3 max-w-[55ch] text-muted">
+          We use these to suggest pieces that come in your size and suit your build. You can change them anytime.
+        </p>
 
-        {error && (
-          <div className="mb-6 bg-red-50 text-red-700 p-4 rounded-md text-sm border border-red-100">
-            {error}
-          </div>
-        )}
+        <form onSubmit={handleSubmit} className="mt-10 space-y-9">
+          <ChoiceChips legend="Show me" name="gender"
+            options={[{ value: "mens", label: "Menswear" }, { value: "womens", label: "Womenswear" }, { value: "unisex", label: "Everything" }]}
+            selected={gender} onToggle={setGender} />
 
-        <form onSubmit={handleSubmit} className="space-y-8">
-          
-          {/* Gender Filter */}
+          <ChoiceChips multiple legend="Body type" hint="Choose all that apply." name="body-type" options={bodyTypeOptions}
+            selected={bodyType} onToggle={(v) => toggleArrayItem(v, bodyType, setBodyType)} />
+
+          <ChoiceChips multiple legend="Sizes you wear" hint="Choose all that apply." name="sizes" options={sizeOptions}
+            selected={sizeRange} onToggle={(v) => toggleArrayItem(v, sizeRange, setSizeRange)} />
+
           <div>
-            <label className="block text-sm font-medium text-gray-900 mb-3">Recommendation Focus</label>
-            <div className="grid grid-cols-3 gap-3">
-              {['mens', 'womens', 'unisex'].map((g) => (
-                <button
-                  type="button"
-                  key={g}
-                  onClick={() => setGender(g)}
-                  className={`py-2 px-4 rounded-lg text-sm font-medium capitalize border transition-all ${
-                    gender === g 
-                    ? 'bg-black text-white border-black ring-2 ring-black ring-offset-1' 
-                    : 'bg-white text-gray-700 border-gray-200 hover:border-gray-300'
-                  }`}
-                >
-                  {g}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Body Type */}
-          <div>
-            <label className="block text-sm font-medium text-gray-900 mb-3">Body Type (Select all that apply)</label>
-            <div className="flex flex-wrap gap-2">
-              {bodyTypeOptions.map((type) => (
-                <button
-                  type="button"
-                  key={type}
-                  onClick={() => toggleArrayItem(type, bodyType, setBodyType)}
-                  className={`py-1.5 px-4 rounded-full text-sm font-medium capitalize border transition-all ${
-                    bodyType.includes(type)
-                    ? 'bg-black text-white border-black'
-                    : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100'
-                  }`}
-                >
-                  {type}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Size Range */}
-          <div>
-            <label className="block text-sm font-medium text-gray-900 mb-3">Typical Size Range</label>
-            <div className="flex flex-wrap gap-2">
-              {sizeOptions.map((size) => (
-                <button
-                  type="button"
-                  key={size}
-                  onClick={() => toggleArrayItem(size, sizeRange, setSizeRange)}
-                  className={`py-1.5 px-4 rounded-full text-sm font-medium border transition-all ${
-                    sizeRange.includes(size)
-                    ? 'bg-black text-white border-black'
-                    : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100'
-                  }`}
-                >
-                  {size}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Preferred Brands */}
-          <div>
-            <label className="block text-sm font-medium text-gray-900 mb-2">Preferred Brands (Optional)</label>
-            <p className="text-xs text-gray-500 mb-3">Comma separated (e.g., Uniqlo, Carhartt, COS)</p>
+            <label htmlFor="brands" className="font-semibold">
+              Favorite brands <span className="font-normal text-muted">Optional</span>
+            </label>
             <input
+              id="brands"
               type="text"
               value={brands}
               onChange={(e) => setBrands(e.target.value)}
-              className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-black focus:ring-black sm:text-sm p-3 border"
-              placeholder="Your favorite brands..."
+              placeholder="Uniqlo, Carhartt, COS"
+              className="mt-2.5 w-full rounded-md border border-line bg-sheet px-4 py-2.5 placeholder:text-muted"
             />
           </div>
 
-          <button
-            type="submit"
-            disabled={isLoading || isSubmitting || sizeRange.length === 0 || bodyType.length === 0}
-            className="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-black hover:bg-gray-900 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-black disabled:opacity-50 transition-colors"
-          >
-            {isLoading ? "Loading…" : isSubmitting ? "Saving Profile..." : "Complete Setup"}
-          </button>
+          <div>
+            {error && <p role="alert" className="mb-3 font-medium text-danger">{error}</p>}
+            <button
+              type="submit"
+              disabled={isLoading || isSubmitting || missing !== ""}
+              className="w-full rounded-md bg-ink px-6 py-3.5 text-lg font-semibold text-paper transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
+            >
+              {isLoading ? "Loading…" : isSubmitting ? "Saving…" : "Save profile"}
+            </button>
+            {!isLoading && missing && <p className="mt-2 text-sm text-muted">Choose {missing} to continue.</p>}
+          </div>
         </form>
-      </div>
-    </div>
+      </main>
+    </>
   );
 }

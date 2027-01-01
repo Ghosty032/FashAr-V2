@@ -5,8 +5,7 @@ import Link from "next/link";
 import Scanner, { type AnalysisContext } from "./Scanner";
 import Results from "./Results";
 import History from "./History";
-import { FinalAnalysis } from "@/lib/types/ai";
-import { Clock, UserRound } from "lucide-react";
+import type { FinalAnalysis } from "@/lib/types/ai";
 
 type View = "scanner" | "results" | "history";
 
@@ -27,53 +26,35 @@ export default function MainApp() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...data, ...context }),
       });
-      if (res.ok) {
-        console.log("[MainApp] Analysis saved to history");
-      } else {
-        console.error("[MainApp] Failed to save history");
-      }
+      if (!res.ok) console.error("[MainApp] Failed to save history");
     } catch (err) {
       console.error("[MainApp] History save error:", err);
     }
   };
 
-  const handleReset = () => {
+  const openScanner = () => {
     setAnalysisData(null);
     setView("scanner");
   };
 
+  const tab = (active: boolean) =>
+    `rounded-md px-3 py-1.5 font-medium transition-colors ${active ? "bg-sheet text-ink" : "text-muted hover:text-ink"}`;
+
   return (
     <div className="w-full">
-      {/* Profile and history — show on scanner view */}
-      {view === "scanner" && (
-        <div className="flex justify-end gap-2 max-w-2xl mx-auto mb-4">
-          <Link
-            href="/onboarding"
-            className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-900 transition-colors bg-white px-4 py-2 rounded-full border border-gray-200 shadow-sm dark:bg-gray-900 dark:text-gray-400 dark:hover:text-gray-100 dark:border-gray-800"
-          >
-            <UserRound className="w-4 h-4" />
-            Style Profile
-          </Link>
-          <button
-            onClick={() => setView("history")}
-            className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-900 transition-colors bg-white px-4 py-2 rounded-full border border-gray-200 shadow-sm dark:bg-gray-900 dark:text-gray-400 dark:hover:text-gray-100 dark:border-gray-800"
-          >
-            <Clock className="w-4 h-4" />
-            History
-          </button>
-        </div>
-      )}
+      <nav aria-label="App" className="-mx-3 mb-8 flex gap-1">
+        <button type="button" onClick={openScanner} aria-current={view !== "history" ? "page" : undefined} className={tab(view !== "history")}>
+          Scan
+        </button>
+        <button type="button" onClick={() => setView("history")} aria-current={view === "history" ? "page" : undefined} className={tab(view === "history")}>
+          History
+        </button>
+        <Link href="/onboarding" className={tab(false)}>Style profile</Link>
+      </nav>
 
-      {view === "scanner" && (
-        <Scanner onAnalysisComplete={handleAnalysisComplete} />
-      )}
-      {view === "results" && analysisData && (
-        <Results data={analysisData} onReset={handleReset} />
-      )}
-      {view === "history" && (
-        <History onBack={() => setView("scanner")} />
-      )}
+      {view === "scanner" && <Scanner onAnalysisComplete={handleAnalysisComplete} />}
+      {view === "results" && analysisData && <Results data={analysisData} onReset={openScanner} />}
+      {view === "history" && <History onScan={openScanner} />}
     </div>
   );
 }
-

@@ -1,19 +1,42 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { FinalAnalysis } from "@/lib/types/ai";
-import { CheckCircle2, AlertTriangle, RefreshCw, ShoppingBag, Cloud, Sun, CloudRain, Snowflake, Thermometer, Star } from "lucide-react";
+import { useState } from "react";
+import type { FinalAnalysis } from "@/lib/types/ai";
+import { Cloud, CloudRain, ExternalLink, Snowflake, Star, Sun } from "lucide-react";
 import { toast } from "sonner";
+import { GAP_COPY, isGap, swatch } from "@/lib/gaps";
+import Piece from "./Pieces";
+import TapeScore from "./TapeScore";
 
-export default function Results({ data, onReset }: { data: FinalAnalysis, onReset: () => void }) {
+const RUBRICS = [
+  ["color_cohesion", "Color"],
+  ["occasion_appropriateness", "Occasion"],
+  ["silhouette_and_fit", "Fit"],
+  ["completeness", "Completeness"],
+] as const;
+
+function verdict(score: number): string {
+  if (score >= 90) return "Complete. Wear it.";
+  if (score >= 70) return "Nearly there.";
+  if (score >= 40) return "Good base, needs work.";
+  return "Needs a rethink.";
+}
+
+function WeatherIcon({ condition }: { condition: string }) {
+  const Icon = ["rain", "drizzle", "thunderstorm"].includes(condition)
+    ? CloudRain
+    : condition === "snow" ? Snowflake : condition === "clear" ? Sun : Cloud;
+  return <Icon className="h-5 w-5 shrink-0 text-muted" aria-hidden="true" />;
+}
+
+export default function Results({ data, onReset }: { data: FinalAnalysis; onReset: () => void }) {
   const { style_score, score_breakdown, narrative_critique, gap_type, color_palette, detected_items, recommended_products, weather } = data;
 
-  // Phase 7: Track ratings per product { [product_id]: rating }
   const [ratings, setRatings] = useState<Record<string, number>>({});
   const [ratingLoading, setRatingLoading] = useState<string | null>(null);
 
   const handleRate = async (productId: string, rating: number) => {
-    // Optimistic update
+    const previous = ratings[productId];
     setRatings((prev) => ({ ...prev, [productId]: rating }));
     setRatingLoading(productId);
 
@@ -24,13 +47,13 @@ export default function Results({ data, onReset }: { data: FinalAnalysis, onRese
         body: JSON.stringify({ product_id: productId, rating }),
       });
       if (!res.ok) throw new Error("Failed to save rating");
-      toast.success(`Rated ${rating}★`);
+      toast.success(`Rated ${rating} out of 5`);
     } catch {
-      toast.error("Could not save rating");
-      // Revert on failure
+      toast.error("Your rating wasn't saved. Try again.");
       setRatings((prev) => {
         const next = { ...prev };
-        delete next[productId];
+        if (previous) next[productId] = previous;
+        else delete next[productId];
         return next;
       });
     } finally {
@@ -38,223 +61,150 @@ export default function Results({ data, onReset }: { data: FinalAnalysis, onRese
     }
   };
 
-  // Determine score color
-  const getScoreColor = (score: number) => {
-    if (score >= 90) return "text-yellow-600 dark:text-yellow-400 bg-yellow-50 dark:bg-yellow-500/10 border-yellow-100 dark:border-yellow-500/20";
-    if (score >= 70) return "text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-500/10 border-green-100 dark:border-green-500/20";
-    if (score >= 40) return "text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-500/10 border-orange-100 dark:border-orange-500/20";
-    return "text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-500/10 border-red-100 dark:border-red-500/20";
-  };
-
-  const getWeatherIcon = (condition: string) => {
-    switch (condition) {
-      case "rain":
-      case "drizzle":
-      case "thunderstorm":
-        return <CloudRain className="w-8 h-8 text-blue-400 dark:text-blue-500" />;
-      case "snow":
-        return <Snowflake className="w-8 h-8 text-cyan-300 dark:text-cyan-400" />;
-      case "clear":
-        return <Sun className="w-8 h-8 text-amber-400 dark:text-amber-500" />;
-      default:
-        return <Cloud className="w-8 h-8 text-gray-400 dark:text-gray-500" />;
-    }
-  };
-
-  const isComplete = style_score >= 90;
-
-  // Phase 8: Animated Score Counter
-  const [displayScore, setDisplayScore] = useState(0);
-  
-  useEffect(() => {
-    let start = 0;
-    const end = style_score;
-    if (start === end) return;
-    
-    const totalDuration = 1500;
-    const incrementTime = (totalDuration / end);
-
-    const timer = setInterval(() => {
-      start += 1;
-      setDisplayScore(start);
-      if (start === end) clearInterval(timer);
-    }, incrementTime);
-    
-    return () => clearInterval(timer);
-  }, [style_score]);
-
+  const gap = style_score < 90 && isGap(gap_type) ? gap_type : null;
+  const products = style_score < 90 ? recommended_products ?? [] : [];
+  // In hot weather the backend may recommend for a different gap than the critic named.
+  const swappedForWeather = gap !== null && products.length > 0 && products.every((p) => !p.gap_type.includes(gap));
 
   return (
-    <div className="w-full max-w-4xl mx-auto space-y-6">
-      
-      {/* Header / Score Ring */}
-      <div className="flex flex-col md:flex-row gap-6">
-        
-        {/* Style Score Card */}
-        <div className={`flex flex-col items-center justify-center p-8 rounded-3xl border shadow-sm ${getScoreColor(style_score)} w-full md:w-1/3 text-center animate-fade-in-up transition-colors`}>
-          <div className="text-6xl font-black tracking-tighter mb-2 tabular-nums">{displayScore}</div>
-          <div className="text-sm font-medium uppercase tracking-widest opacity-80">Style Score</div>
-          <div className="mt-4 text-xs font-medium bg-white/50 dark:bg-black/20 px-3 py-1 rounded-full border border-black/5 dark:border-white/5 animate-fade-in delay-500">
-            {isComplete ? "Outfit Complete" : `Gap: ${gap_type.toUpperCase()}`}
+    <div className="space-y-10">
+      <section className="grid gap-4 lg:grid-cols-[1fr_300px]">
+        <div className="rounded-xl border border-line bg-sheet p-6 sm:p-8">
+          <div className="flex flex-wrap items-baseline gap-x-4">
+            <p className="text-7xl font-bold font-stretch-expanded tracking-tight tabular-nums">{style_score}</p>
+            <h1 className="text-xl font-semibold">{verdict(style_score)}</h1>
           </div>
-        </div>
-
-        {/* Narrative Critique */}
-        <div className="bg-white dark:bg-gray-900 p-6 rounded-3xl border border-gray-100 dark:border-gray-800 shadow-sm w-full md:w-2/3 flex flex-col justify-center animate-fade-in-up delay-100 transition-colors">
-          <h3 className="text-lg font-bold mb-3 text-gray-900 dark:text-gray-100">Expert Critique</h3>
-          <p className="text-gray-600 dark:text-gray-400 leading-relaxed text-sm">
-            {narrative_critique}
-          </p>
-          
-          {/* Breakdown Mini-Grid */}
-          <div className="grid grid-cols-2 gap-4 mt-6 pt-6 border-t border-gray-100 dark:border-gray-800">
-            <div>
-              <div className="text-xs text-gray-400 dark:text-gray-500 font-medium uppercase tracking-wider mb-1">Color Cohesion</div>
-              <div className="text-sm font-semibold text-gray-900 dark:text-gray-200">{score_breakdown.color_cohesion}/100</div>
-            </div>
-            <div>
-              <div className="text-xs text-gray-400 dark:text-gray-500 font-medium uppercase tracking-wider mb-1">Occasion Fit</div>
-              <div className="text-sm font-semibold text-gray-900 dark:text-gray-200">{score_breakdown.occasion_appropriateness}/100</div>
-            </div>
-            <div>
-              <div className="text-xs text-gray-400 dark:text-gray-500 font-medium uppercase tracking-wider mb-1">Silhouette & Fit</div>
-              <div className="text-sm font-semibold text-gray-900 dark:text-gray-200">{score_breakdown.silhouette_and_fit}/100</div>
-            </div>
-            <div>
-              <div className="text-xs text-gray-400 dark:text-gray-500 font-medium uppercase tracking-wider mb-1">Completeness</div>
-              <div className="text-sm font-semibold text-gray-900 dark:text-gray-200">{score_breakdown.completeness}/100</div>
-            </div>
+          <div className="mt-5">
+            <TapeScore score={style_score} label="Style score" />
           </div>
-        </div>
-      </div>
 
-      {/* Weather + Colors + Detected Items */}
-      <div className={`grid grid-cols-1 ${weather ? "md:grid-cols-3" : "md:grid-cols-2"} gap-6`}>
-        
-        {/* Weather Tile (Phase 5) */}
-        {weather && (
-          <div className="bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 p-6 rounded-3xl border border-blue-100 dark:border-blue-900/30 shadow-sm flex flex-col items-center justify-center text-center animate-fade-in-up delay-200 transition-colors">
-            <div className="mb-3">{getWeatherIcon(weather.condition)}</div>
-            <div className="flex items-center gap-1 mb-1">
-              <Thermometer className="w-4 h-4 text-gray-500 dark:text-gray-400" />
-              <span className="text-2xl font-bold text-gray-800 dark:text-gray-200">{weather.temp_c}°C</span>
-            </div>
-            <div className="text-sm font-medium text-gray-600 dark:text-gray-400 capitalize">{weather.description}</div>
-            <div className="text-xs text-gray-400 dark:text-gray-500 mt-1">{weather.city}</div>
-            {weather.weather_note && (
-              <div className="mt-3 text-[11px] text-blue-600 dark:text-blue-400 bg-blue-100/50 dark:bg-blue-900/50 px-3 py-1.5 rounded-lg leading-tight">
-                {weather.weather_note}
-              </div>
-            )}
-          </div>
-        )}
+          <p className="mt-6 max-w-[65ch] leading-relaxed">{narrative_critique}</p>
 
-        <div className="bg-white dark:bg-gray-900 p-6 rounded-3xl border border-gray-100 dark:border-gray-800 shadow-sm animate-fade-in-up delay-300 transition-colors">
-          <h3 className="text-sm font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500 mb-4">Color Palette</h3>
-          <div className="flex gap-3">
-            {color_palette.map((color, idx) => (
-              <div key={idx} className="flex flex-col items-center gap-2">
-                <div className="w-12 h-12 rounded-full border border-gray-200 dark:border-gray-700 shadow-inner" style={{ backgroundColor: color.hex_code }} />
-                <span className="text-[10px] font-medium text-gray-500 dark:text-gray-400 truncate max-w-[60px] text-center">{color.name}</span>
+          <dl className="mt-6 grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4">
+            {RUBRICS.map(([key, label]) => (
+              <div key={key}>
+                <dt className="text-sm text-muted">{label}</dt>
+                <dd className="mt-0.5 text-lg font-semibold tabular-nums">{score_breakdown[key]}</dd>
+                <div className="mt-1 h-1.5 rounded-sm bg-paper" aria-hidden="true">
+                  <div className="h-full rounded-sm bg-tape" style={{ width: `${score_breakdown[key]}%` }} />
+                </div>
               </div>
             ))}
-          </div>
+          </dl>
         </div>
 
-        <div className="bg-white dark:bg-gray-900 p-6 rounded-3xl border border-gray-100 dark:border-gray-800 shadow-sm animate-fade-in-up delay-400 transition-colors">
-          <h3 className="text-sm font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500 mb-4">Detected Garments</h3>
-          <ul className="space-y-3">
+        <div className="flex flex-col overflow-hidden rounded-xl border border-line bg-sheet">
+          {gap && (
+            <div className="pattern-paper flex flex-1 items-center justify-center border-b border-line p-6">
+              <Piece name={gap} missing className="h-48 w-full max-w-[220px]" />
+            </div>
+          )}
+          <div className={`p-5 ${gap ? "" : "my-auto"}`}>
+            <h2 className={`text-lg font-semibold ${gap ? "text-stitch" : ""}`}>
+              {gap ? `Missing: ${GAP_COPY[gap].label.toLowerCase()}` : "Nothing missing"}
+            </h2>
+            <p className="mt-1 text-sm text-muted">
+              {gap ? `This outfit needs ${GAP_COPY[gap].means}.` : "This outfit doesn't need another piece."}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {products.length > 0 && (
+        <section>
+          <h2 className="text-2xl font-bold font-stretch-expanded tracking-tight">
+            {swappedForWeather ? "Better for today's weather" : "Pieces that would finish it"}
+          </h2>
+          <ul className="mt-4 grid gap-4 sm:grid-cols-3">
+            {products.map((product) => {
+              const shape = (gap && product.gap_type.includes(gap) ? gap : product.gap_type.find(isGap)) ?? "structure";
+              const rated = ratings[product.product_id] ?? 0;
+              return (
+                <li key={product.product_id} className="flex flex-col rounded-xl border border-line bg-sheet">
+                  <a href={product.buy_link} target="_blank" rel="noreferrer" className="group flex flex-1 flex-col rounded-t-xl p-4">
+                    <div className="flex h-44 items-center justify-center rounded-md bg-paper p-5">
+                      <Piece name={shape} fill={swatch(product.color_family)} className="h-full w-full transition-transform duration-300 group-hover:-translate-y-1" />
+                    </div>
+                    <p className="mt-4 text-sm text-muted">{product.brand}</p>
+                    <h3 className="font-semibold leading-snug group-hover:underline">{product.title}</h3>
+                    <p className="mt-1 line-clamp-2 text-sm text-muted">{product.description}</p>
+                    <span className="mt-auto inline-flex items-center gap-1.5 pt-3 text-sm font-semibold">
+                      View at {product.brand} <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    </span>
+                  </a>
+                  <div role="group" aria-label={`Rate ${product.title}`} className="flex items-center gap-2 border-t border-line px-3 py-2">
+                    <div className="flex">
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <button
+                          key={star}
+                          type="button"
+                          onClick={() => handleRate(product.product_id, star)}
+                          disabled={ratingLoading === product.product_id}
+                          aria-pressed={rated === star}
+                          aria-label={`${star} star${star > 1 ? "s" : ""}`}
+                          className="rounded-sm p-1.5"
+                        >
+                          <Star className={`h-4 w-4 ${rated >= star ? "fill-tape text-ink" : "text-muted"}`} strokeWidth={1.5} />
+                        </button>
+                      ))}
+                    </div>
+                    <span className="text-sm text-muted">{rated ? `You rated it ${rated}` : "Good match?"}</span>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      <section className="grid gap-8 border-t border-line pt-8 md:grid-cols-[2fr_1fr]">
+        <div>
+          <h2 className="text-lg font-semibold">What we saw</h2>
+          {detected_items.length === 0 && <p className="mt-2 text-sm text-muted">No garments were recognized.</p>}
+          <ul className="mt-3 grid gap-x-8 gap-y-3 sm:grid-cols-2">
             {detected_items.map((item, idx) => (
-              <li key={idx} className="flex items-start justify-between text-sm">
-                <div>
-                  <span className="font-semibold text-gray-800 dark:text-gray-200 capitalize">{item.color} {item.garment_type}</span>
-                  <div className="text-xs text-gray-500 dark:text-gray-400 capitalize">{item.fit} fit · {item.texture_or_fabric}</div>
-                </div>
-                {item.confidence_score > 0.8 ? (
-                  <CheckCircle2 className="w-4 h-4 text-green-500 dark:text-green-400" />
-                ) : (
-                  <AlertTriangle className="w-4 h-4 text-amber-500 dark:text-amber-400" />
-                )}
+              <li key={idx}>
+                <p className="font-medium first-letter:uppercase">{item.color} {item.garment_type}</p>
+                <p className="text-sm text-muted first-letter:uppercase">
+                  {item.fit} fit, {item.texture_or_fabric}
+                  {item.confidence_score <= 0.8 && " (not certain)"}
+                </p>
               </li>
             ))}
           </ul>
         </div>
-      </div>
 
-      {/* Recommendations (The Closet) — Phase 7: with star ratings */}
-      {!isComplete && recommended_products && recommended_products.length > 0 && (
-        <div className="bg-white dark:bg-gray-900 p-6 md:p-8 rounded-3xl border border-gray-100 dark:border-gray-800 shadow-sm animate-fade-in-up delay-500 transition-colors">
-          <div className="mb-6">
-            <h3 className="text-xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
-              <ShoppingBag className="w-5 h-5 text-indigo-500 dark:text-indigo-400" /> 
-              Recommended to fill the gap ({gap_type})
-            </h3>
-            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Sourced from your personal catalog vector search.</p>
-          </div>
-          
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            {recommended_products.map((product) => (
-              <div 
-                key={product.product_id} 
-                className="group p-4 rounded-xl border border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-950 hover:bg-white dark:hover:bg-gray-900 hover:shadow-md hover:border-gray-200 dark:hover:border-gray-700 transition-all"
-              >
-                <a href={product.buy_link} target="_blank" rel="noreferrer">
-                  <div className="aspect-square bg-gray-200 dark:bg-gray-800 rounded-lg mb-4 flex items-center justify-center text-gray-400 dark:text-gray-600 text-xs overflow-hidden relative">
-                    <span className="uppercase tracking-widest font-bold opacity-30 dark:opacity-20">{product.brand}</span>
-                  </div>
-                  <h4 className="font-semibold text-gray-900 dark:text-gray-100 text-sm mb-1 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors line-clamp-1">{product.title}</h4>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-2">{product.description}</p>
-                  <div className="mt-3 flex items-center justify-between text-xs font-medium">
-                    <span className="text-gray-400 dark:text-gray-500">{product.brand}</span>
-                    <span className="text-indigo-600 dark:text-indigo-400">View →</span>
-                  </div>
-                </a>
-
-                {/* Phase 7: Star Rating Widget */}
-                <div className="mt-3 pt-3 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between">
-                  <div className="flex gap-0.5">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <button
-                        key={star}
-                        onClick={() => handleRate(product.product_id, star)}
-                        disabled={ratingLoading === product.product_id}
-                        className="p-0.5 transition-transform hover:scale-110 disabled:opacity-50"
-                        title={`Rate ${star} star${star > 1 ? "s" : ""}`}
-                      >
-                        <Star
-                          className={`w-4 h-4 transition-colors ${
-                            (ratings[product.product_id] || 0) >= star
-                              ? "text-amber-400 fill-amber-400"
-                              : "text-gray-300 dark:text-gray-700"
-                          }`}
-                        />
-                      </button>
-                    ))}
-                  </div>
-                  {ratings[product.product_id] && (
-                    <span className="text-[10px] text-gray-400 dark:text-gray-500 font-medium">
-                      {ratings[product.product_id]}★ saved
-                    </span>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
+        <div className="space-y-6">
+          {color_palette.length > 0 && (
+            <div>
+              <h2 className="text-lg font-semibold">Palette</h2>
+              <ul className="mt-3 space-y-2">
+                {color_palette.map((color, idx) => (
+                  <li key={idx} className="flex items-center gap-3 text-sm">
+                    <span className="h-7 w-12 shrink-0 rounded-sm border border-line" style={{ backgroundColor: color.hex_code }} />
+                    {color.name}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {weather && (
+            <div>
+              <h2 className="text-lg font-semibold">Weather in {weather.city}</h2>
+              <p className="mt-2 flex items-center gap-2 text-sm">
+                <WeatherIcon condition={weather.condition} />
+                {Math.round(weather.temp_c)}°C, {weather.description}
+              </p>
+              {weather.weather_note && <p className="mt-1 text-sm text-muted">{weather.weather_note}</p>}
+            </div>
+          )}
         </div>
-      )}
+      </section>
 
-      {/* Reset */}
-      <div className="flex justify-center pt-8">
-        <button 
-          onClick={onReset}
-          className="flex items-center gap-2 text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 transition-colors bg-white dark:bg-gray-900 px-6 py-2.5 rounded-full border border-gray-200 dark:border-gray-800 shadow-sm"
-        >
-          <RefreshCw className="w-4 h-4" />
-          Scan Another Outfit
-        </button>
-      </div>
-
+      <button type="button" onClick={onReset}
+        className="rounded-md bg-ink px-6 py-3 font-semibold text-paper transition-opacity hover:opacity-85">
+        Scan another outfit
+      </button>
     </div>
   );
 }
-

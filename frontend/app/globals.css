@@ -1,130 +1,118 @@
 @import "tailwindcss";
 
-/* Enable class-based dark mode (Tailwind 4.0 requirement) */
+/* Class-based dark mode, switched by next-themes. */
 @custom-variant dark (&:is(.dark *));
-@theme {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+
+/*
+ * Colours are named for what they are in a tailor's workroom. They flip with the theme here, so
+ * components rarely need dark: variants.
+ *
+ *   paper   the page, like pattern paper      tape    tape-measure yellow: scores
+ *   sheet   panels and inputs                 stitch  basting thread: only ever the missing piece
+ *   ink     text and primary buttons
+ */
+:root {
+  --paper: #eef2f6;
+  --sheet: #ffffff;
+  --ink: #182038;
+  --muted: #55607a;
+  --line: #cfd7e2;
+  --tape: #ffcb2e;
+  --stitch: #c92a5e;
+  --danger: #b3261e;
+  --cloth-navy: #2c3a63;
+  --cloth-grey: #a9b6ca;
+  --cloth-slate: #66738f;
+  --cloth-brown: #8a5a3c;
+  --cloth-tan: #c99e74;
+  --seam: rgb(24 32 56 / 0.55);
+}
+
+.dark {
+  --paper: #111727;
+  --sheet: #1a2236;
+  --ink: #edf1f7;
+  --muted: #a3aec4;
+  --line: #333f5a;
+  --tape: #ffcb2e;
+  --stitch: #ff7ba1;
+  --danger: #ff9a91;
+  --cloth-navy: #4a5d95;
+  --cloth-grey: #b9c5d8;
+  --cloth-slate: #7a88a6;
+  --cloth-brown: #a9714d;
+  --cloth-tan: #d5ac83;
+  --seam: rgb(10 14 26 / 0.6);
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-sheet: var(--sheet);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-tape: var(--tape);
+  --color-stitch: var(--stitch);
+  --color-danger: var(--danger);
+  --font-sans: var(--font-archivo), system-ui, sans-serif;
 }
 
 @layer base {
-  :root {
-    --background: #ffffff;
-    --foreground: #171717;
-  }
-
-  .dark {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-
   body {
-    background-color: var(--background);
-    color: var(--foreground);
+    background-color: var(--paper);
+    color: var(--ink);
+  }
+
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
   }
 }
 
-/* ===== Phase 8: Custom Animations ===== */
+/* Dot-and-cross paper, which pattern cutters draft on. */
+.pattern-paper {
+  background-color: var(--sheet);
+  background-image:
+    radial-gradient(circle, var(--line) 1.25px, transparent 1.5px);
+  background-size: 22px 22px;
+}
 
-@keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
+/* Tape-measure graduations: a tick every 2 points, a longer one every 10. */
+.tape-ticks {
+  background-image:
+    repeating-linear-gradient(to right, #182038 0 1.5px, transparent 1.5px 10%),
+    repeating-linear-gradient(to right, rgb(24 32 56 / 0.55) 0 1px, transparent 1px 2%);
+  background-size: 100% 55%, 100% 28%;
+  background-repeat: no-repeat;
+}
+
+@keyframes tape-pull {
+  from { width: 0; }
+}
+
+.animate-tape {
+  animation: tape-pull 1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes sew {
+  to { stroke-dashoffset: -24; }
+}
+
+.animate-sew {
+  animation: sew 1.2s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-8px); }
-}
-
-@keyframes shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
-}
-
-@keyframes pulse-border {
-  0%, 100% { border-color: rgba(99, 102, 241, 0.2); }
-  50% { border-color: rgba(99, 102, 241, 0.6); }
-}
-
-@keyframes spin-slow {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-
-@keyframes scale-in {
-  from {
-    opacity: 0;
-    transform: scale(0.9);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-/* Utility classes */
-.animate-fade-in-up {
-  animation: fadeInUp 0.6s ease-out both;
-}
-
-.animate-fade-in {
-  animation: fadeIn 0.5s ease-out both;
-}
-
-.animate-float {
-  animation: float 3s ease-in-out infinite;
-}
-
-.animate-shimmer {
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.08), transparent);
-  background-size: 200% 100%;
-  animation: shimmer 2s linear infinite;
-}
-
-.animate-pulse-border {
-  animation: pulse-border 2s ease-in-out infinite;
-}
-
-.animate-spin-slow {
-  animation: spin-slow 8s linear infinite;
-}
-
-.animate-scale-in {
-  animation: scale-in 0.4s ease-out both;
-}
-
-/* Stagger delays */
-.delay-100 { animation-delay: 100ms; }
-.delay-200 { animation-delay: 200ms; }
-.delay-300 { animation-delay: 300ms; }
-.delay-400 { animation-delay: 400ms; }
-.delay-500 { animation-delay: 500ms; }
-.delay-600 { animation-delay: 600ms; }
-.delay-700 { animation-delay: 700ms; }
-
-/* Gradient text utility */
-.gradient-text {
-  background: linear-gradient(135deg, #000 0%, #4f46e5 50%, #7c3aed 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-/* Glass card */
-.glass-card {
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  background: rgba(255, 255, 255, 0.7);
-  border: 1px solid rgba(255, 255, 255, 0.3);
 }
