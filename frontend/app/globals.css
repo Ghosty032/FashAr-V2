@@ -1,16 +1,15 @@
 @import "tailwindcss";
 
-/* Class-based dark mode, switched by next-themes. */
-@custom-variant dark (&:is(.dark *));
-
 /*
  * A ransom note: hard red, black and white, cut out with bad scissors.
  *
  *   paper   the page                 red     scenes, selections and buttons, always under white
- *   sheet   panels and inputs        night   near-black scraps, the same in both themes
+ *   sheet   panels and inputs        night   near-black scraps
  *   ink     text                     stitch  yellow, kept for the missing piece and nothing else
  */
 :root {
+  /* One look for everyone, so browsers shouldn't darken it on their own either. */
+  color-scheme: only light;
   --paper: #f2f2f2;
   --slash: #e3e3e3;
   --sheet: #ffffff;
@@ -26,16 +25,6 @@
   --cloth-tan: #c99e74;
   --cloth-gold: #ffcb2e;
   --seam: rgb(11 11 11 / 0.6);
-}
-
-.dark {
-  --paper: #0f0f0f;
-  --slash: #1b1b1b;
-  --sheet: #242424;
-  --ink: #ffffff;
-  --muted: #bcbcbc;
-  --line: #ffffff;
-  --danger: #ff8f8f;
 }
 
 @theme inline {
@@ -268,7 +257,7 @@
     transition: transform 0.2s var(--ease-snap);
   }
 
-  /* The red table garments are laid on, with its own palette so it reads the same in both themes. */
+  /* The red table garments are laid on, with its own palette for the labels and buttons on it. */
   .tray {
     --sheet: #0b0b0b;
     --ink: #ffffff;
@@ -318,6 +307,219 @@
     font-weight: 900;
     transform: rotate(-6deg);
   }
+}
+
+/*
+ * Clerk's form and sonner's pop-ups bring their own unlayered styles, so these rules sit outside the
+ * layers too. Clerk documents its `cl-` class names as safe to style.
+ */
+.auth .cl-rootBox {
+  position: relative;
+  isolation: isolate;
+}
+
+/* The scrap showing under the card. */
+.auth .cl-rootBox::before {
+  content: "";
+  position: absolute;
+  inset: -12px -14px -16px -12px;
+  z-index: -1;
+  background: #0b0b0b;
+  clip-path: polygon(0 3%, 58% 0, 98% 2%, 100% 64%, 97% 100%, 41% 98%, 2% 100%, 1.5% 47%);
+}
+
+.auth .cl-cardBox {
+  border-radius: 0;
+  box-shadow: none;
+  clip-path: polygon(0 10px, 47% 2px, 100% 0, calc(100% - 6px) 52%, 100% calc(100% - 9px), 55% 100%, 4px calc(100% - 5px), 7px 44%);
+}
+
+.auth .cl-card,
+.auth .cl-footer {
+  margin: 0;
+  border-radius: 0;
+  background: var(--sheet);
+  box-shadow: none;
+}
+
+.auth .cl-headerTitle {
+  font-size: 1.75rem;
+  font-weight: 900;
+  font-stretch: 75%;
+  line-height: 1;
+  text-transform: uppercase;
+  transform: skewX(-8deg);
+}
+
+.auth .cl-headerSubtitle,
+.auth .cl-dividerText,
+.auth .cl-footerActionText {
+  font-size: 0.9rem;
+}
+
+.auth .cl-dividerLine {
+  height: 2px;
+  background: var(--line);
+}
+
+.auth .cl-formFieldLabel {
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.auth .cl-formFieldInput,
+.auth .cl-otpCodeFieldInput,
+.auth .cl-socialButtonsBlockButton {
+  min-height: 2.75rem;
+  border: 2px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+  font-size: 1rem;
+}
+
+.auth .cl-socialButtonsBlockButtonText {
+  color: var(--ink);
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.auth .cl-socialButtonsBlockButton:hover {
+  background: var(--slash);
+}
+
+/* A scrap like .btn, drawn with the two layers Clerk uses for its gradient. */
+.auth .cl-formButtonPrimary {
+  isolation: isolate;
+  min-height: 3rem;
+  margin-top: 0.25rem;
+  overflow: visible;
+  background: none;
+  box-shadow: none;
+  color: #ffffff;
+  font-size: 1.05rem;
+  font-weight: 900;
+  font-stretch: 80%;
+  text-transform: uppercase;
+}
+
+.auth .cl-formButtonPrimary::before,
+.auth .cl-formButtonPrimary::after {
+  content: "";
+  position: absolute;
+  border-radius: 0;
+  opacity: 1;
+  box-shadow: none;
+  transition: transform 0.18s var(--ease-snap);
+}
+
+.auth .cl-formButtonPrimary::before {
+  inset: 0;
+  z-index: -1;
+  background: #d90614;
+  clip-path: polygon(1% 12%, 99% 0, 100% 86%, 62% 93%, 0 100%);
+}
+
+.auth .cl-formButtonPrimary::after {
+  inset: -4px -6px -7px -4px;
+  z-index: -2;
+  background: var(--ink);
+  clip-path: polygon(0 4%, 98% 8%, 100% 100%, 40% 90%, 2% 97%);
+}
+
+.auth .cl-formButtonPrimary:hover::before {
+  transform: rotate(-0.6deg) scale(1.01, 1.03);
+}
+
+.auth .cl-formButtonPrimary:hover::after {
+  transform: rotate(0.6deg) scale(1.01, 1.12);
+}
+
+.auth .cl-footerActionLink {
+  font-size: 0.95rem;
+  font-weight: 800;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.auth .cl-rootBox :is(a, button, input):focus-visible {
+  outline: 3px solid #d90614;
+  outline-offset: 2px;
+}
+
+.auth .cl-rootBox .cl-formButtonPrimary:focus-visible {
+  outline-color: var(--ink);
+  outline-offset: 7px;
+}
+
+/*
+ * Pop-ups. The scraps are a stretched picture, because sonner needs ::before and ::after for
+ * swiping and a clip-path would cut off the close button.
+ */
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
+  --scraps: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath fill='%23d90614' d='M0 8 62 0 99 9 100 100 45 92 2 99z'/%3E%3Cpath fill='%230b0b0b' d='M1.5 15 99 5 98 83 58 91 .8 86z'/%3E%3C/svg%3E");
+  gap: 0.75rem;
+  padding: 1.15rem 1.5rem 1.35rem 1.25rem;
+  border: 0;
+  border-radius: 0;
+  background: var(--scraps) 0 0 / 100% 100% no-repeat;
+  box-shadow: none;
+  color: #ffffff;
+  font-family: var(--font-sans);
+  font-size: 0.975rem;
+}
+
+/* Red is everywhere, so an error flips to black on white. */
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"][data-type="error"] {
+  --scraps: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath fill='%230b0b0b' d='M0 4 62 0 100 2 100 100 45 95 0 99z'/%3E%3Cpath fill='%23fff' d='M1.5 15 99 6 98 84 58 91 .8 87z'/%3E%3C/svg%3E");
+  color: #0b0b0b;
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-title] {
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-icon] {
+  flex-shrink: 0;
+  justify-content: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  margin: 0;
+  background: #d90614;
+  color: #ffffff;
+  font-size: 1.1rem;
+  font-weight: 900;
+  clip-path: polygon(8% 0, 100% 8%, 92% 100%, 0 90%);
+  transform: rotate(-6deg);
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"][data-type="error"] [data-icon] {
+  background: #0b0b0b;
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-button] {
+  height: 2rem;
+  padding-inline: 0.9rem;
+  border-radius: 0;
+  background: #ffffff;
+  color: #0b0b0b;
+  font-size: 0.85rem;
+  font-weight: 800;
+  clip-path: polygon(2% 10%, 100% 0, 98% 92%, 0 100%);
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-close-button] {
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 2px solid #ffffff;
+  border-radius: 0;
+  background: #0b0b0b;
+  color: #ffffff;
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-close-button]:hover {
+  background: #d90614;
 }
 
 /* The cut between the landing page's two scenes. See SlashReveal.tsx, which sets --p. */

@@ -27,8 +27,8 @@ https://fash-ar-v2.vercel.app/
 - 🌤️ **Context-Aware Styling**
   Live local weather (OpenWeatherMap) shapes the product search: heavy layers are dropped above 28 °C, and warmer or water-resistant pieces rank higher in the cold or rain.
 
-- 🌗 **Premium UI & Dark Mode**
-  A glassmorphism-inspired interface built with Next.js 16, Tailwind CSS 4, and dynamic animations, with class-based dark mode.
+- ✂️ **Cut-and-Paste UI**
+  A red, black and white ransom-note look built with Next.js 16 and Tailwind CSS 4, with one theme for everyone.
 
 ---
 
@@ -198,7 +198,7 @@ daily workflow.
 
 **Frontend (Web App)**
 - **Framework:** Next.js 16 (App Router), React 19
-- **Styling:** Tailwind CSS 4 (class-based dark mode)
+- **Styling:** Tailwind CSS 4
 - **Authentication:** Clerk
 - **UI Components:** Sonner (toasts), Lucide React (icons), react-dropzone
 - **Deployment:** Vercel

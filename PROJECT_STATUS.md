@@ -555,8 +555,7 @@ Tracked but explicitly out of scope for now.
       it anchors to the viewport rather than the card.
 - [ ] `ImageUploadZone` leaks object URLs — picking a second photo replaces `previewUrl`
       without revoking the previous one.
-- [ ] Dark mode is half-applied: `ImageUploadZone`, onboarding, sign-in and sign-up have no
-      `dark:` variants.
+- [x] Dark mode was half-applied. Resolved by removing it: the site has one theme.
 - [ ] Marketing copy overstates the model. `layout.tsx` metadata and `Scanner.tsx` claim
       "122B parameter", `page.tsx` says "100B+". The vision model is actually **11B**, and
       the critic is a 120B MoE with ~12B active. The README and health check were corrected;

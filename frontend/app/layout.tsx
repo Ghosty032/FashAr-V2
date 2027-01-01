@@ -1,18 +1,15 @@
 import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata, Viewport } from "next";
 import { Archivo } from "next/font/google";
+import { Check } from "lucide-react";
 import { Toaster } from "sonner";
-import { ThemeProvider } from "@/components/theme-provider";
 import "./globals.css";
 
 // The width axis is the point: headlines are set narrow and black, and cut-out letters mix widths.
 const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo" });
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f2f2f2" },
-    { media: "(prefers-color-scheme: dark)", color: "#0f0f0f" },
-  ],
+  themeColor: "#f2f2f2",
   width: "device-width",
   initialScale: 1,
 };
@@ -57,9 +54,6 @@ export default function RootLayout({
       signUpUrl="/sign-up"
       afterSignOutUrl="/"
       appearance={{
-        layout: {
-          socialButtonsVariant: 'iconButton',
-        },
         elements: {
           userButtonAvatarBox: "h-9 w-9",
         },
@@ -72,22 +66,35 @@ export default function RootLayout({
           colorInput: "var(--sheet)",
           colorInputForeground: "var(--ink)",
           colorNeutral: "var(--ink)",
+          colorDanger: "var(--danger)",
           fontFamily: "var(--font-archivo)",
-          borderRadius: "6px",
+          borderRadius: "0px",
         }
       }}
+      // Clerk fills these with the name set in its dashboard, and says "sign in" where the site says "log in".
+      localization={{
+        signIn: {
+          start: { title: "Log in to FashAr", subtitle: "Score your outfits and keep every result." },
+        },
+        signUp: {
+          start: {
+            title: "Create your FashAr account",
+            subtitle: "Score your outfits and keep every result.",
+            actionLink: "Log in",
+          },
+        },
+      }}
     >
-      <html lang="en" className={archivo.variable} suppressHydrationWarning>
+      <html lang="en" className={archivo.variable}>
         <body className="min-h-screen font-sans antialiased">
-          <ThemeProvider
-            attribute="class"
-            defaultTheme="system"
-            enableSystem
-            disableTransitionOnChange
-          >
-            {children}
-            <Toaster position="top-center" offset={88} mobileOffset={{ top: 80 }} richColors closeButton theme="system" />
-          </ThemeProvider>
+          {children}
+          <Toaster
+            position="top-center"
+            offset={88}
+            mobileOffset={{ top: 80 }}
+            closeButton
+            icons={{ success: <Check strokeWidth={4} className="h-4 w-4" />, error: "!" }}
+          />
         </body>
       </html>
     </ClerkProvider>
